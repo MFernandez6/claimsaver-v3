@@ -74,7 +74,7 @@
       "titleLine1": "File Your Florida",
       "titleLine2": "No-Fault Claim.",
       "trustSpine": "It's your coverage. You paid for it. Use it.",
-      "description": "Self-help software for Florida PIP paperwork you prepare yourself—especially PIP-only files after a lawyer turned you down. Flat {{price}} platform access. You stay the filer. Not a law firm. Not legal advice.",
+      "description": "Self-help software for Florida PIP paperwork you prepare yourself. Flat {{price}} platform access. You stay the filer. Not a law firm. Not legal advice.",
       "urgency": "Hurt in a crash? You have 14 days to get treated.",
       "cta": "Create your account",
       "ctaSecondary": "See how it works",
@@ -411,7 +411,7 @@
       "intro": "ClaimSaver+ is self-help software for Florida no-fault (PIP) paperwork. Patients complete their own worksheets. Clinic staff see checklist progress only — never answers, documents, or medical details.",
       "walkthroughKicker": "Staff dashboard",
       "walkthroughTitle": "What clinic staff see",
-      "walkthroughCaption": "Checklist progress only. Never the worksheet, vault, or medical file. Patients still pay $499 and remain the filer.",
+      "walkthroughCaption": "Checklist progress only. Never the worksheet, vault, or medical file. Patients still pay {{price}} and remain the filer.",
       "howTitle": "How the clinic program works",
       "step1Title": "Book a 15-minute walkthrough",
       "step1Body": "Pick a time. We’ll walk through how patients use the software and what staff see — checklist progress only.",
@@ -515,7 +515,7 @@
       "noFaultAssistance": {
         "name": "Guided Claim Platform",
         "description": "Guided PIP forms, document tools, tracking, and reminders—you remain the party filing",
-        "price": "499.00"
+        "price": "399.00"
       },
       "notarization": {
         "name": "Online notarization — Coming Soon",
@@ -1601,9 +1601,9 @@
       "s3Title": "3. Your account and your information",
       "s3Body": "You are responsible for the accuracy of information you enter, for keeping your login credentials secure, and for activity on your account. Saving to your ClaimSaver+ account stores a draft for you. It does not send anything to an insurer. The insurer’s official form, your policy, and Florida law as applied to your facts control. We do not guarantee that any worksheet, reminder, or checklist is complete, current, or sufficient for your situation.",
       "s4Title": "4. Fees, access, and future add-ons",
-      "s4Body": "The standard platform fee is a one-time {{price}} charge for software access (guided forms, storage, tracking, reminders, and educational content). It is not a contingency fee, not a retainer for representation, and not a patient subscription. Access begins when payment succeeds. A separate clinic dashboard subscription may be offered to clinics for software that clinic staff use themselves. That fee is quoted to the clinic, is not a patient charge, is not tied to how many patients a clinic refers, and clinics do not receive any part of a patient's {{price}} fee. We may offer optional add-ons later; if we do, they will have their own price, terms, and checkout line item and will not be bundled into the {{price}} fee or the clinic dashboard fee without a separate purchase. Payment cards are processed by Stripe. We do not store full card numbers.",
+      "s4Body": "The standard platform fee is a one-time {{price}} charge for software access (guided forms, storage, tracking, reminders, and educational content). It is not a contingency fee, not a retainer for representation, and not a patient subscription. Access begins when payment succeeds. A separate clinic dashboard subscription may be offered to clinics for software that clinic staff use themselves. That fee is {{clinicPrice}} per month, is not a patient charge, is not tied to how many patients a clinic refers, and clinics do not receive any part of a patient's {{price}} fee. We may offer optional add-ons later; if we do, they will have their own price, terms, and checkout line item and will not be bundled into the {{price}} fee or the clinic dashboard fee without a separate purchase. Payment cards are processed by Stripe. We do not store full card numbers.",
       "s5Title": "5. Refunds and cancellation",
-      "s5Body": "You may stop using the software at any time. Because digital access is delivered when payment succeeds, refunds are not automatic and we do not prorate the $499 fee. We will consider a written refund request sent to {{supportEmail}} within 14 days of purchase if you have not begun the guided worksheet and have not uploaded documents. We do not refund because a reminder did not appear, because you missed a treatment or filing window, or because an insurer delayed, reduced, or denied benefits. Nothing in this section limits refund or cancellation rights that Florida or other applicable law does not allow us to waive.",
+      "s5Body": "You may stop using the software at any time. Because digital access is delivered when payment succeeds, refunds are not automatic and we do not prorate the {{price}} fee. We will consider a written refund request sent to {{supportEmail}} within 14 days of purchase if you have not begun the guided worksheet and have not uploaded documents. We do not refund because a reminder did not appear, because you missed a treatment or filing window, or because an insurer delayed, reduced, or denied benefits. Nothing in this section limits refund or cancellation rights that Florida or other applicable law does not allow us to waive.",
       "s6Title": "6. Reminders are education, not legal deadlines",
       "s6Body": "Calendar items are optional reminders based on dates you enter. Florida Statute §627.736 discusses, among other things, a 14-day period for certain initial medical services after a motor-vehicle accident and a 30-day payment window after the insurer receives written notice of a covered loss. We cite those statutory topics as general information. We do not apply the statute to your facts, determine whether a particular visit “counts,” or promise that a reminder will fire, arrive, or be timely. Your policy and Florida law as applied to your situation control. You are solely responsible for obtaining care, calendar management, and sending materials to your insurer. We do not guarantee any financial or claim outcome.",
       "s7Title": "7. Disclaimer of warranties",
@@ -1615,7 +1615,7 @@
       "s10Title": "10. Prohibited uses",
       "s10Body": "You may not: use the platform to provide adjusting, legal, or representation services to the public; scrape, attack, or reverse engineer the service; upload malware; impersonate others; upload another person’s medical, insurance, or identity records without authority; use the service if you are under 18; or use it for claims outside Florida PIP except as we later allow in writing. We may suspend or close accounts that we reasonably believe violate these Terms or create risk to other users or the service.",
       "s11Title": "11. Professional referrals",
-      "s11Body": "ClaimSaver+ does not operate a lawyer referral service and does not pay or receive a fee for introducing you to an attorney, public adjuster, or other professional. Educational pages such as “When to Call an Attorney” and Learning Center articles are general information; they are not personalized recommendations. ClaimSaver+ is not BLACKLINE. This product does not share claim-handling logic with BLACKLINE, does not transfer your file to BLACKLINE, and does not imply a warm handoff that is a paid legal or adjusting referral. If we ever offer a separate referral or professional service, it will have its own agreement, pricing, and disclosures, and will not be bundled into the $499 platform fee without a clear, separate purchase.",
+      "s11Body": "ClaimSaver+ does not operate a lawyer referral service and does not pay or receive a fee for introducing you to an attorney, public adjuster, or other professional. Educational pages such as “When to Call an Attorney” and Learning Center articles are general information; they are not personalized recommendations. ClaimSaver+ is not BLACKLINE. This product does not share claim-handling logic with BLACKLINE, does not transfer your file to BLACKLINE, and does not imply a warm handoff that is a paid legal or adjusting referral. If we ever offer a separate referral or professional service, it will have its own agreement, pricing, and disclosures, and will not be bundled into the {{price}} platform fee without a clear, separate purchase.",
       "s12Title": "12. Termination",
       "s12Body": "You may close your account by emailing {{supportEmail}}. We may suspend or terminate access if you breach these Terms, if required by law, or if we discontinue the service. After termination we may delete or de-identify data as described in the Privacy Policy, except where we must retain records.",
       "s13Title": "13. Governing law and venue",
@@ -1838,7 +1838,7 @@
     "clinic": {
       "visibility": "Your clinic sees whether a patient started and which worksheet step they are on — never their answers, documents, or medical details.",
       "noReferralFees": "ClaimSaver+ does not pay clinics for referrals, and clinics do not receive any part of a patient's fee.",
-      "pricingPilot": "Clinic dashboard pricing can be discussed during the 15-minute demo. It is a separate staff-software subscription — not tied to how many patients you refer. Patients still pay the platform fee themselves.",
+      "pricingPilot": "Clinic dashboard: {{clinicPrice}}/month per clinic, flat. It is a separate staff-software subscription — not tied to how many patients you refer. Patients still pay the platform fee themselves. See it in a 15-minute demo.",
       "include1": "Up to 3 staff seats",
       "include2": "Up to 25 active enrolled patients",
       "include3": "Progress and status tracking for your front desk",

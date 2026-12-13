@@ -38,7 +38,7 @@ export const FOUNDER = {
   ] as const,
 } as const;
 
-/** Public conversion path: show the $499 offer before account creation. */
+/** Public conversion path: show the patient price before account creation. */
 export const START_PATH = "/pricing";
 
 export const CHECKOUT_PATH = SKIP_PAYMENTS_FOR_PROMO

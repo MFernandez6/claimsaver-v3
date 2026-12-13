@@ -20,14 +20,14 @@ async function countExact(
   return count ?? 0;
 }
 
-async function countOrZero(
+async function countOrUnavailable(
   table: string,
   extra?: { column: string; op: "gte" | "neq"; value: string },
 ) {
   try {
     return await countExact(table, extra);
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -65,11 +65,11 @@ export async function GET(req: NextRequest) {
         op: "neq",
         value: "done",
       }),
-      countOrZero("leads_14days"),
-      countOrZero("leads_14days", { column: "created_at", op: "gte", value: since }),
-      countOrZero("support_tickets", { column: "status", op: "neq", value: "closed" }),
-      countOrZero("user_roles"),
-      countOrZero("clinics"),
+      countOrUnavailable("leads_14days"),
+      countOrUnavailable("leads_14days", { column: "created_at", op: "gte", value: since }),
+      countOrUnavailable("support_tickets", { column: "status", op: "neq", value: "closed" }),
+      countOrUnavailable("user_roles"),
+      countOrUnavailable("clinics"),
       getSupabaseAdmin()
         .from("clinics")
         .select("id", { count: "exact", head: true })
@@ -91,12 +91,16 @@ export async function GET(req: NextRequest) {
         usersNewWeek,
         claims,
         pendingDeletions,
-        leads14days: leads,
-        leads14daysWeek: leadsWeek,
-        openTickets,
-        staff,
-        clinics,
+        leads14days: leads ?? 0,
+        leads14daysWeek: leadsWeek ?? 0,
+        openTickets: openTickets ?? 0,
+        staff: staff ?? 0,
+        clinics: clinics ?? 0,
         pilots,
+      },
+      unavailableCounts: {
+        leads14daysWeek: leadsWeek === null,
+        openTickets: openTickets === null,
       },
       health: {
         database: isSupabaseConfigured(),

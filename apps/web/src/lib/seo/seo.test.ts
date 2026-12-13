@@ -24,7 +24,7 @@ test("D5 pricing title, Product schema, homepage FAQ schema, and llms.txt", () =
   assert.match(home, /homeFaqJsonLd/);
   assert.match(home, /softwareApplicationJsonLd/);
   const llms = readFileSync(join(webRoot, "../public/llms.txt"), "utf8");
-  assert.match(llms, /Flat \$499 one time/);
+  assert.match(llms, /Flat \$399 one time/);
   assert.match(llms, /lawyer-wont-take-my-pip-claim/);
   assert.match(llms, /how-to-file-pip-in-florida/);
   assert.match(llms, /florida-pip-14-day-rule/);

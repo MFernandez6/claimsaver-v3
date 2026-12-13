@@ -105,17 +105,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }}
           />
           <div className="min-h-screen min-w-0 bg-gradient-to-br from-gray-50 via-white to-emerald-50/80 dark:from-gray-950 dark:via-gray-900 dark:to-emerald-950/30 print:min-h-0 print:bg-white">
-            <div className="print:hidden">
+            <div className="print:hidden" data-site-chrome>
               <Navbar />
             </div>
             <main className="min-w-0 w-full overflow-x-hidden pt-[calc(4rem+env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom))] print:overflow-visible print:p-0 print:pt-0">
-              <div className="print:hidden">
+              <div className="print:hidden" data-site-chrome>
                 <ProductionTestingNotice />
                 <FourteenDayBanner />
               </div>
               {children}
             </main>
-            <div className="print:hidden">
+            <div className="print:hidden" data-site-chrome>
               <Footer />
             </div>
           </div>

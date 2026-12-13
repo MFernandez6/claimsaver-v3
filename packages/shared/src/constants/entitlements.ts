@@ -3,7 +3,7 @@
  * Clinic $299 is staff-dashboard software. Patients still pay PATIENT_PRICE_USD.
  */
 
-/** One $499 purchase unlocks one claim workspace. Extra rows already in the database stay readable; new creates are blocked. */
+/** One patient purchase unlocks one claim workspace. Extra rows already in the database stay readable; new creates are blocked. */
 export const INDIVIDUAL_CLAIM_LIMIT = 1;
 
 /** Clinic dashboard staff seats (CLINIC_ADMIN + CLINIC_STAFF on that clinic). */

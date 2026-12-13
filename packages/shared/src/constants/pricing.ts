@@ -11,7 +11,7 @@ export const CHECKOUT_PRODUCT_CODES = ["platform"] as const;
 export type CheckoutProductCode = (typeof CHECKOUT_PRODUCT_CODES)[number];
 
 /** Patient platform fee in dollars. Render from this constant — never a stray dollar literal. */
-export const PATIENT_PRICE_USD = 499;
+export const PATIENT_PRICE_USD = 399;
 /** Clinic dashboard list price. Quoted in the 15-minute demo — not listed on public pages unless CLINIC_TIER_PUBLIC is true. */
 export const CLINIC_PRICE_USD_MONTHLY = 299;
 

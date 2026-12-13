@@ -2,6 +2,14 @@
 
 Staff manage the **software**, not a claimant's filing. The claimant stays the filer.
 
+## Company HQ
+
+Open `/admin/hq` from **Company HQ** in the staff navigation. You play Chairman Miguel A. Fernandez. Michael Scott is CEO; twelve department chiefs report to him, with a director, supervisor, and employee beneath each chief. Click or tap an office to walk there, or focus the map and use the arrow keys. Use the elevator to change floors, or search for a person by name, role, or team.
+
+In **CEO brief → Live operations**, staff can see new 14-day leads from the last seven days and unclosed support tickets. Owners also see clinic pilots without a signed BAA and those in the conversion window. Counts load when the brief opens and on **Refresh**. Each count links to its source dashboard for further clarification.
+
+**Simulation brief** contains the fictional department updates and task results. Choose **Assign a task**, pick an employee, and follow the task from Michael’s desk. Each desk can pass it to the next person or report the result back to its manager. The **Task board** shows all simulation tasks. Instructions and conversations stay in memory while HQ is open; they do not notify staff, change records, or survive a reload. For a local walkthrough without a staff login, start `npm run dev` and open `/hq-preview`. The preview route is development-only and shows only the simulation.
+
 ## Roles
 
 | Role | Console |

@@ -74,7 +74,7 @@
       "titleLine1": "Presenta tu reclamo sin culpa",
       "titleLine2": "en Florida.",
       "trustSpine": "Es su cobertura. Usted la pagó. Úsela.",
-      "description": "Software guiado para reclamos PIP de Florida que usted presenta—sobre todo un expediente solo de PIP después de que un abogado le dijo que no. Acceso a la plataforma por {{price}} fijos. Usted sigue siendo quien presenta. No somos bufete.",
+      "description": "Software guiado para reclamos PIP de Florida que usted presenta. Acceso a la plataforma por {{price}} fijos. Usted sigue siendo quien presenta. No somos bufete.",
       "urgency": "¿Salió herido de un choque? Tiene 14 días para recibir tratamiento.",
       "cta": "Cree su cuenta",
       "ctaSecondary": "Vea cómo funciona",
@@ -411,7 +411,7 @@
       "intro": "ClaimSaver+ es software de autoayuda para el papeleo de Florida no-fault (PIP). Los pacientes completan sus propias hojas de trabajo. El personal de la clínica ve solo el progreso de la lista — nunca respuestas, documentos ni detalles médicos.",
       "walkthroughKicker": "Panel del personal",
       "walkthroughTitle": "Lo que ve el personal de la clínica",
-      "walkthroughCaption": "Solo el progreso de la lista. Nunca la hoja, la bóveda ni el expediente médico. El paciente sigue pagando $499 y presenta el reclamo.",
+      "walkthroughCaption": "Solo el progreso de la lista. Nunca la hoja, la bóveda ni el expediente médico. El paciente sigue pagando {{price}} y presenta el reclamo.",
       "howTitle": "Cómo funciona el programa para clínicas",
       "step1Title": "Reserve una demostración de 15 minutos",
       "step1Body": "Elija un horario. Recorremos cómo usan el software los pacientes y qué ve el personal — solo el progreso de la lista.",
@@ -515,7 +515,7 @@
       "noFaultAssistance": {
         "name": "Plataforma de reclamo guiada",
         "description": "Formularios PIP guiados, herramientas de documentos y recordatorios—usted sigue siendo quien presenta",
-        "price": "499.00"
+        "price": "399.00"
       },
       "notarization": {
         "name": "Notarización en línea — Próximamente",
@@ -1602,9 +1602,9 @@
       "s3Title": "3. Su cuenta y su información",
       "s3Body": "Usted es responsable de la exactitud de la información que introduce, de proteger sus credenciales y de la actividad en su cuenta. Guardar en su cuenta ClaimSaver+ almacena un borrador. No envía nada a una aseguradora. El formulario oficial de la aseguradora, su póliza y la ley de Florida aplicada a sus hechos rigen. No garantizamos que una hoja de trabajo, un recordatorio o una lista de verificación esté completa, actual o sea suficiente para su situación.",
       "s4Title": "4. Tarifas, acceso y complementos futuros",
-      "s4Body": "La tarifa estándar de la plataforma es un cargo único de {{price}} por acceso al software (formularios guiados, almacenamiento, seguimiento, recordatorios y contenido educativo). No es un honorario de contingencia, no es un anticipo de representación y no es una suscripción del paciente. El acceso comienza cuando el pago se concreta. Se puede ofrecer a las clínicas una suscripción aparte al panel, por software que usa el personal. Esa tarifa se cotiza a la clínica, no es un cargo del paciente, no depende de cuántos pacientes refiera, y las clínicas no reciben ninguna parte del {{price}} del paciente. Podemos ofrecer complementos opcionales más adelante; si lo hacemos, tendrán su propio precio, términos y partida de pago, y no se incluirán en los {{price}} ni en la tarifa del panel sin una compra separada. Las tarjetas las procesa Stripe. No almacenamos números completos de tarjeta.",
+      "s4Body": "La tarifa estándar de la plataforma es un cargo único de {{price}} por acceso al software (formularios guiados, almacenamiento, seguimiento, recordatorios y contenido educativo). No es un honorario de contingencia, no es un anticipo de representación y no es una suscripción del paciente. El acceso comienza cuando el pago se concreta. Se puede ofrecer a las clínicas una suscripción aparte al panel, por software que usa el personal. Esa tarifa es {{clinicPrice}} al mes, no es un cargo del paciente, no depende de cuántos pacientes refiera, y las clínicas no reciben ninguna parte del {{price}} del paciente. Podemos ofrecer complementos opcionales más adelante; si lo hacemos, tendrán su propio precio, términos y partida de pago, y no se incluirán en los {{price}} ni en la tarifa del panel sin una compra separada. Las tarjetas las procesa Stripe. No almacenamos números completos de tarjeta.",
       "s5Title": "5. Reembolsos y cancelación",
-      "s5Body": "Puede dejar de usar el software en cualquier momento. Como el acceso digital se entrega cuando el pago se concreta, los reembolsos no son automáticos y no prorrateamos los $499. Consideraremos una solicitud escrita enviada a {{supportEmail}} dentro de los 14 días de la compra si no ha comenzado la hoja guiada y no ha cargado documentos. No reembolsamos porque un recordatorio no apareció, porque perdió una ventana de tratamiento o presentación, o porque una aseguradora retrasó, redujo o negó beneficios. Nada en esta sección limita derechos de reembolso o cancelación que la ley de Florida u otra ley aplicable no nos permita renunciar.",
+      "s5Body": "Puede dejar de usar el software en cualquier momento. Como el acceso digital se entrega cuando el pago se concreta, los reembolsos no son automáticos y no prorrateamos los {{price}}. Consideraremos una solicitud escrita enviada a {{supportEmail}} dentro de los 14 días de la compra si no ha comenzado la hoja guiada y no ha cargado documentos. No reembolsamos porque un recordatorio no apareció, porque perdió una ventana de tratamiento o presentación, o porque una aseguradora retrasó, redujo o negó beneficios. Nada en esta sección limita derechos de reembolso o cancelación que la ley de Florida u otra ley aplicable no nos permita renunciar.",
       "s6Title": "6. Los recordatorios son educación, no plazos legales",
       "s6Body": "Los elementos de calendario son recordatorios opcionales basados en fechas que usted introduce. El Estatuto de Florida §627.736 trata, entre otras cosas, un período de 14 días para ciertos servicios médicos iniciales tras un accidente de vehículo de motor y una ventana de pago de 30 días después de que la aseguradora reciba aviso escrito de una pérdida cubierta. Citamos esos temas estatutarios como información general. No aplicamos el estatuto a sus hechos, no determinamos si una visita “cuenta” ni prometemos que un recordatorio se enviará o será oportuno. Su póliza y la ley de Florida aplicada a su situación rigen. Usted es el único responsable de obtener atención, de su calendario y de enviar materiales a su aseguradora. No garantizamos ningún resultado económico o del reclamo.",
       "s7Title": "7. Exención de garantías",
@@ -1616,7 +1616,7 @@
       "s10Title": "10. Usos prohibidos",
       "s10Body": "No puede: usar la plataforma para prestar servicios de ajuste, legales o de representación al público; extraer, atacar o aplicar ingeniería inversa al servicio; cargar malware; suplantar a otros; cargar historiales médicos, de seguro o de identidad de otra persona sin autoridad; usar el servicio si es menor de 18 años; ni usarlo para reclamos fuera del PIP de Florida salvo que lo autoricemos por escrito. Podemos suspender o cerrar cuentas que razonablemente creamos que violan estos Términos o crean riesgo para otros usuarios o el servicio.",
       "s11Title": "11. Derivaciones profesionales",
-      "s11Body": "ClaimSaver+ no opera un servicio de derivación de abogados y no paga ni recibe honorario por presentarle a un abogado, ajustador público u otro profesional. Páginas educativas como “Cuándo llamar a un abogado” y el Centro de aprendizaje son información general; no son recomendaciones personalizadas. ClaimSaver+ no es BLACKLINE. Este producto no comparte lógica de tramitación de reclamos con BLACKLINE, no transfiere su expediente a BLACKLINE y no implica un traspaso que sea una derivación pagada legal o de ajuste. Si alguna vez ofrecemos una derivación o un servicio profesional aparte, tendrá su propio acuerdo, precio y divulgaciones, y no se incluirá en los $499 de la plataforma sin una compra clara y separada.",
+      "s11Body": "ClaimSaver+ no opera un servicio de derivación de abogados y no paga ni recibe honorario por presentarle a un abogado, ajustador público u otro profesional. Páginas educativas como “Cuándo llamar a un abogado” y el Centro de aprendizaje son información general; no son recomendaciones personalizadas. ClaimSaver+ no es BLACKLINE. Este producto no comparte lógica de tramitación de reclamos con BLACKLINE, no transfiere su expediente a BLACKLINE y no implica un traspaso que sea una derivación pagada legal o de ajuste. Si alguna vez ofrecemos una derivación o un servicio profesional aparte, tendrá su propio acuerdo, precio y divulgaciones, y no se incluirá en los {{price}} de la plataforma sin una compra clara y separada.",
       "s12Title": "12. Terminación",
       "s12Body": "Puede cerrar su cuenta escribiendo a {{supportEmail}}. Podemos suspender o terminar el acceso si incumple estos Términos, si lo exige la ley o si discontinuamos el servicio. Tras la terminación podemos eliminar o desidentificar datos según la Política de privacidad, salvo cuando debamos conservar registros.",
       "s13Title": "13. Ley aplicable y foro",
@@ -1839,7 +1839,7 @@
     "clinic": {
       "visibility": "Tu clínica ve si el paciente comenzó y en qué paso de la hoja de trabajo está — nunca sus respuestas, documentos ni detalles médicos.",
       "noReferralFees": "ClaimSaver+ no paga a las clínicas por referencias, y las clínicas no reciben ninguna parte del pago del paciente.",
-      "pricingPilot": "El precio del panel para clínicas se puede hablar en la demo de 15 minutos. Es una suscripción aparte de software para su personal — no depende de cuántos pacientes refiera. Los pacientes siguen pagando la tarifa de la plataforma.",
+      "pricingPilot": "Panel para clínicas: {{clinicPrice}} al mes por clínica, tarifa fija. Es una suscripción aparte de software para su personal — no depende de cuántos pacientes refiera. Los pacientes siguen pagando la tarifa de la plataforma. Se puede ver en la demo de 15 minutos.",
       "include1": "Hasta 3 puestos de personal",
       "include2": "Hasta 25 pacientes inscritos activos",
       "include3": "Seguimiento de progreso y estado para su recepción",

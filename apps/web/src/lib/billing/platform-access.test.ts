@@ -16,7 +16,7 @@ import {
   platformAccessActionFromStripeEvent,
 } from "./platform-access";
 
-test("one $499 purchase is one claim workspace", () => {
+test("one patient purchase is one claim workspace", () => {
   assert.equal(INDIVIDUAL_CLAIM_LIMIT, 1);
   assert.equal(atIndividualClaimLimit(0), false);
   assert.equal(atIndividualClaimLimit(1), true);

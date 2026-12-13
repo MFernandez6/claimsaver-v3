@@ -41,7 +41,7 @@ test("canonical pricing constants and i18n keys exist in en/es/fr", () => {
     assert.ok(pack.copy.clinic.visibility.length > 20);
     assert.ok(pack.copy.clinic.noReferralFees.length > 20);
     assert.match(pack.copy.clinic.pricingPilot, /15/);
-    assert.doesNotMatch(pack.copy.clinic.pricingPilot, /\{\{clinicPrice\}\}|299/);
+    assert.match(pack.copy.clinic.pricingPilot, /\{\{clinicPrice\}\}/);
     assert.match(pack.copy.clinic.pricingPublic, /\{\{clinicPrice\}\}/);
     assert.ok(pack.copy.clinic.pricingKicker.length > 4);
     assert.ok(pack.copy.clinic.pricingHeading.length > 4);
@@ -120,7 +120,7 @@ test("canonical pricing constants and i18n keys exist in en/es/fr", () => {
     const terms = JSON.parse(readFileSync(join(webRoot, `locales/${lang}.json`), "utf8")) as {
       legalPages: { terms: { s4Body: string } };
     };
-    assert.doesNotMatch(terms.legalPages.terms.s4Body, /\{\{clinicPrice\}\}|299/);
+    assert.match(terms.legalPages.terms.s4Body, /\{\{clinicPrice\}\}/);
   }
 });
 

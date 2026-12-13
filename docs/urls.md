@@ -20,7 +20,7 @@ Printable copy: [ClaimSaver-Plus-url-endings.pdf](./ClaimSaver-Plus-url-endings.
 | --- | --- |
 | `/` | Homepage |
 | `/how-it-works` | Product walkthrough |
-| `/pricing` | Patient checkout ($499). Clinic price is discussed on the demo. |
+| `/pricing` | Patient checkout ($399). Clinic dashboard is $299/month. |
 | `/who-we-are` | Company |
 | `/license-credentials` | License & credentials |
 | `/learning-center` | Education index |
@@ -67,6 +67,7 @@ Printable copy: [ClaimSaver-Plus-url-endings.pdf](./ClaimSaver-Plus-url-endings.
 | Path | What |
 | --- | --- |
 | `/admin` | Overview |
+| [`/admin/hq`](https://www.claimsaverplus.com/admin/hq) | Company HQ: office simulation and live CEO brief |
 | `/admin/mfa` | Staff email/SMS code after password login |
 | `/admin/leads` | 14-day leads |
 | `/admin/users` | User search |
