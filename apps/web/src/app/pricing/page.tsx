@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ShieldCheck } from "lucide-react";
@@ -25,7 +26,7 @@ import { cn, formatUsd } from "@/lib/utils";
 import { webApi } from "@/lib/api/client";
 import { NamedProofSection, ThirdPartyStrip, TrustCtaNote } from "@/components/trust-signals";
 import { PricingOffer, PricingValueTable } from "@/components/pricing-offer";
-import { LAWYER_DECLINED_PATH } from "@/lib/seo/paths";
+import { LAWYER_DECLINED_PATH, PRICING_PRODUCT_IMAGE_PATH } from "@/lib/seo/paths";
 
 export default function PricingPage() {
   const { t } = useTranslation();
@@ -60,6 +61,20 @@ export default function PricingPage() {
           </Suspense>
 
           <PricingValueTable />
+
+          <figure className="mt-12">
+            <figcaption className="mb-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {t("home.hero.reelTitle")}
+            </figcaption>
+            <Image
+              src={PRICING_PRODUCT_IMAGE_PATH}
+              alt={t("pricing.ui.workspacePreviewAlt")}
+              width={1920}
+              height={1080}
+              unoptimized
+              className="h-auto w-full rounded-2xl border border-slate-200 dark:border-slate-700"
+            />
+          </figure>
 
           <div className="mt-12">
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">

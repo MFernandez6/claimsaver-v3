@@ -611,6 +611,7 @@
       "complexClaimLead": "Complex claim or disputed coverage?",
       "complexClaimMid": "If your situation may require legal judgment or representation,",
       "complexClaimLink": "see when to call an attorney",
+      "workspacePreviewAlt": "ClaimSaver+ dashboard showing claim progress, upcoming deadlines, and the document vault",
       "comparisonTitleLead": "Why PIP-only claims get turned down",
       "comparisonSubtitle": "Firms often decline PIP-only files unless the injury may meet Florida’s permanency threshold. ClaimSaver+ is a flat fee, not a percentage of your PIP.",
       "supportEmailLine": "Questions about checkout or billing? Email {{supportEmail}}.",

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LAWYER_DECLINED_PATH } from "./paths";
+import { LAWYER_DECLINED_PATH, PRICING_PRODUCT_IMAGE_PATH } from "./paths";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const webRoot = join(dir, "../..");
@@ -28,6 +28,14 @@ test("D5 pricing title, Product schema, homepage FAQ schema, and llms.txt", () =
   assert.match(llms, /lawyer-wont-take-my-pip-claim/);
   assert.match(llms, /how-to-file-pip-in-florida/);
   assert.match(llms, /florida-pip-14-day-rule/);
+});
+
+test("pricing Product schema and page use the same public workspace image", () => {
+  const jsonLd = readFileSync(join(webRoot, "lib/seo/json-ld.tsx"), "utf8");
+  assert.match(jsonLd, /"@type": "Product",[^}]*image: `\$\{url\}\$\{PRICING_PRODUCT_IMAGE_PATH\}`/);
+  const pricing = readFileSync(join(webRoot, "app/pricing/page.tsx"), "utf8");
+  assert.match(pricing, /<Image\s+src=\{PRICING_PRODUCT_IMAGE_PATH\}/);
+  assert.ok(existsSync(join(webRoot, "../public", PRICING_PRODUCT_IMAGE_PATH)));
 });
 
 test("D5 comparison page is linked from home, pricing, learning center, and sitemap", () => {

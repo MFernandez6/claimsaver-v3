@@ -9,7 +9,7 @@ import en from "@/locales/en.json";
 import { formatPatientPrice } from "@/lib/copy/pricing";
 import { siteUrl } from "@/lib/utils";
 import { ARTICLE_SEO } from "@/lib/seo/articles";
-import { LAWYER_DECLINED_PATH } from "@/lib/seo/paths";
+import { LAWYER_DECLINED_PATH, PRICING_PRODUCT_IMAGE_PATH } from "@/lib/seo/paths";
 import { EN_ARTICLE_FAQS } from "@/data/learningCenter/faqs";
 import type { ArticleKey } from "@/data/learningCenter/keys";
 
@@ -204,6 +204,7 @@ export function pricingProductJsonLd() {
     "@type": "Product",
     name: "ClaimSaver+ platform access",
     description: interp(en.copy.patientPrice.short),
+    image: `${url}${PRICING_PRODUCT_IMAGE_PATH}`,
     brand: { "@type": "Brand", name: "ClaimSaver+" },
     offers: {
       "@type": "Offer",
