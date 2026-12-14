@@ -1,6 +1,10 @@
+import { WEBSITE_DEPARTMENTS } from "./website-offices";
+import { normalizeWebsiteQuery, pageMatchesQuery, WEBSITE_ROUTES, type WebsitePage } from "./website-routes";
+
+export type WebsiteOfficeId = "outreach-desk" | "clinic-demo" | "ad-campaign" | "admin-console" | "pricing" | "education" | "contact";
 export type OfficeId = "chair" | "ceo" | "finance" | "ops" | "legal" | "strategy" |
-  "engineering" | "it" | "security" | "product" | "growth" | "revenue" | "people" | "support";
-export type FloorId = "executive" | "technology" | "customer";
+  "engineering" | "it" | "security" | "product" | "growth" | "revenue" | "people" | "support" | WebsiteOfficeId;
+export type FloorId = "executive" | "technology" | "customer" | "website";
 export type OfficeStatus = "On track" | "Needs attention";
 export type Furniture = "workbench" | "meeting" | "support" | "clinic" | "archive" | "servers";
 export type DepartmentId = Exclude<OfficeId, "chair" | "ceo">;
@@ -23,14 +27,16 @@ export type Office = {
   blocker: string;
   next: OfficeId;
   handoff: string;
+  pages?: readonly WebsitePage[];
 };
 
-type Department = Office & { id: DepartmentId; cast: [Assignment, Assignment, Assignment, Assignment] };
+export type Department = Office & { id: DepartmentId; cast: [Assignment, Assignment, Assignment, Assignment] };
 
 export const FLOORS = [
-  { id: "executive", number: "3", label: "Executive", description: "The boardroom, CEO’s office, and corporate teams" },
-  { id: "technology", number: "2", label: "Technology", description: "Engineering, IT, Security, and Product" },
-  { id: "customer", number: "1", label: "Customers & People", description: "Marketing, Revenue, HR, and Customer Care" },
+  { id: "website", number: "1", label: "Website Operations", description: "Meet the teams behind ClaimSaver+’s website pages and staff tools" },
+  { id: "customer", number: "2", label: "Customers & People", description: "Marketing, Revenue, HR, and Customer Care" },
+  { id: "technology", number: "3", label: "Technology", description: "Engineering, IT, Security, and Product" },
+  { id: "executive", number: "4", label: "Executive", description: "The boardroom, CEO’s office, and corporate teams" },
 ] as const;
 
 export const DEPARTMENTS: readonly Department[] = [
@@ -202,6 +208,10 @@ export const DEPARTMENTS: readonly Department[] = [
       ["Isabel Poreba", "Customer Care Associate", "Summarize where customers get stuck without sharing their details."],
     ],
   },
+  ...WEBSITE_DEPARTMENTS.map((office) => {
+    const pages = WEBSITE_ROUTES[office.id];
+    return { ...office, pages, metric: { value: String(pages.length), label: "URLs at this desk" } };
+  }),
 ];
 
 const governance: Office[] = [
@@ -264,6 +274,20 @@ export function directReports(manager: PersonId) {
   return PEOPLE.filter((entry) => entry.reportsTo === manager);
 }
 
+export function findPeople(query: string) {
+  const normalized = normalizeWebsiteQuery(query);
+  const terms = normalized.split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  const exactPath = normalized.startsWith("/") && OFFICES.some((office) => office.pages?.some((page) => page.path === normalized));
+  return PEOPLE.filter((person) => {
+    const office = OFFICE_BY_ID[person.officeId];
+    if (exactPath) return office.pages?.some((page) => page.path === normalized);
+    const searchable = `${person.name} ${person.title} ${office.room} ${office.mapLabel}`.toLowerCase();
+    return terms.every((term) => searchable.includes(term)) ||
+      office.pages?.some((page) => pageMatchesQuery(page, normalized, office.room));
+  });
+}
+
 export function personalFocus(entry: Person) {
   return `My job today is to ${entry.work[0].toLowerCase()}${entry.work.slice(1)}`;
 }
@@ -280,7 +304,8 @@ export const PROMPTS = [
   { label: "What’s blocked?", topic: "blockers" },
   { label: "Who’s involved?", topic: "handoff" },
 ] as const;
-export type BriefingTopic = (typeof PROMPTS)[number]["topic"];
+export const WEBSITE_PROMPT = { label: "Which pages do you cover?", topic: "pages" } as const;
+export type BriefingTopic = (typeof PROMPTS)[number]["topic"] | typeof WEBSITE_PROMPT.topic;
 
 export type HQRequest = {
   id: string;
@@ -330,6 +355,7 @@ export function inferTopic(text: string): BriefingTopic | null {
   if (/\b(block(?:er|ers|ed|ing)?|risks?|stuck|waiting|issues?)\b/.test(prompt)) return "blockers";
   if (/\b(handoffs?|dependenc(?:y|ies)|partners?|involved|coordinate|handover|reports? to|work with)\b/.test(prompt)) return "handoff";
   if (/\b(priorit(?:y|ies)|next|focus|first)\b/.test(prompt)) return "priority";
+  if (/\b(?:which|what) (?:website |web )?(?:pages?|links?|urls?)\b|\b(?:what(?:['’]s| is)|where(?:['’]s| is)) (?:the |your )?(?:url|link)\b/.test(prompt)) return "pages";
   if (/\b(update|status|brief(?:ing)?|progress|metrics?|standing|new)\b/.test(prompt) || /\bhow (?:are|is)\b/.test(prompt)) return "update";
   return null;
 }
@@ -337,6 +363,11 @@ export function inferTopic(text: string): BriefingTopic | null {
 export function officeReply(personId: PersonId, topic: BriefingTopic | null, requests: readonly HQRequest[] = []): string {
   const speaker = PERSON_BY_ID[personId];
   const office = OFFICE_BY_ID[speaker.officeId];
+  if (topic === "pages" && office.pages?.length) {
+    const examples = office.pages.slice(0, 3).map(({ path, label }) => `${label} (${path})`).join(", ");
+    const extra = office.pages.length > 3 ? ` Our desk lists all ${office.pages.length} URLs.` : "";
+    return `Our desk covers ${examples}.${extra} Check Website pages for links and access notes.`;
+  }
   if (topic === "priority") return personId === office.id ? office.priority : personalFocus(speaker);
   if (topic === "blockers") return speaker.reportsTo && personId !== office.id
     ? `${office.blocker} I’ll keep ${PERSON_BY_ID[speaker.reportsTo].name.split(" ")[0]} posted.` : office.blocker;

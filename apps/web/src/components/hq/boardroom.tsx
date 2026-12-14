@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, ClipboardList, Flag, Network } from "lucide-react";
 import { AvatarArt } from "./office-map";
-import { LiveBrief } from "./live-brief";
+import { LiveBrief, type LiveBriefProps } from "./live-brief";
 import { chairmanSnapshot, DEPARTMENTS, directReports, OFFICE_BY_ID, PERSON_BY_ID, requestAction, REQUEST_LIMIT, type HQRequest, type PersonId } from "./offices";
 import styles from "./hq.module.css";
 
@@ -67,9 +67,9 @@ export function OrgChart({ onVisit }: { onVisit: (id: PersonId) => void }) {
   );
 }
 
-export function ChairmanBrief({ requests, preview, onVisit, onAssign, onActivity }: {
+export function ChairmanBrief({ requests, live, onVisit, onAssign, onActivity }: {
   requests: readonly HQRequest[];
-  preview: boolean;
+  live: LiveBriefProps | null;
   onVisit: (id: PersonId) => void;
   onAssign: () => void;
   onActivity: () => void;
@@ -78,9 +78,9 @@ export function ChairmanBrief({ requests, preview, onVisit, onAssign, onActivity
   return (
     <section className={styles.activityBoard} aria-labelledby="hq-brief-heading">
       <div className={styles.activityHeader}>
-        <div><h1 id="hq-brief-heading" tabIndex={-1}><Flag size={22} /> CEO brief</h1><p>{preview ? "Preview of the HQ simulation. Live operations are available in the staff console." : "Live company operations and the HQ simulation."}</p></div>
+        <div><h1 id="hq-brief-heading" tabIndex={-1}><Flag size={22} /> CEO brief</h1><p>{live ? "The latest live snapshot and the separate HQ simulation." : "Preview of the HQ simulation. Live operations are available in the staff console."}</p></div>
       </div>
-      {!preview && <LiveBrief />}
+      {live && <LiveBrief {...live} inCeoBrief />}
       <div className={`${styles.activityHeader} ${styles.simulationBriefHeader}`}>
         <div><h2>Simulation brief</h2><p>Scripted department updates and tasks from this session.</p></div>
         <button type="button" className={styles.secondaryButton} onClick={onAssign}><ClipboardList size={17} /> Assign a task</button>

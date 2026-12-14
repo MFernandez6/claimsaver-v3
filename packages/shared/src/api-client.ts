@@ -59,7 +59,7 @@ export function createApiClient(options: {
   }
 
   return {
-    get: <T>(path: string) => request<T>(path),
+    get: <T>(path: string, init?: Pick<RequestInit, "cache" | "signal">) => request<T>(path, init),
     post: <T>(path: string, body?: unknown) =>
       request<T>(path, {
         method: "POST",

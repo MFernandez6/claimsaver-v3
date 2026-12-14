@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadLiveBrief } from "./live-brief-data";
+import { analyzeLiveBrief, loadLiveBrief } from "./live-brief-data";
 
 const overviewPath = "/api/v1/admin/overview";
 const pilotsPath = "/api/v1/admin/pilots";
@@ -19,7 +19,7 @@ function sources(responses: Record<string, unknown>) {
 
 test("owner brief shows dashboard counts and flags pilots using tracker status", async () => {
   const { get, calls } = sources({
-    [overviewPath]: { actor: { role: "OWNER" }, counts: { leads14daysWeek: 3, openTickets: 2 } },
+    [overviewPath]: { actor: { role: "OWNER" }, counts: { leads14daysWeek: 3, openTickets: 2, usersNewWeek: 4, pendingDeletions: 1 } },
     [pilotsPath]: {
       pilots: [
         { baaStatus: "SIGNED", conversionAsk: false },
@@ -31,29 +31,39 @@ test("owner brief shows dashboard counts and flags pilots using tracker status",
   const metrics = await loadLiveBrief(get);
   assert.deepEqual(calls, [overviewPath, pilotsPath]);
   assert.deepEqual(metrics.map(({ count, href }) => [count, href]), [
-    [3, "/admin/leads"], [2, "/admin/support"], [1, "/admin/pilots"], [2, "/admin/pilots"],
+    [3, "/admin/leads"], [4, "/admin"], [2, "/admin/support"], [1, "/admin/privacy"], [1, "/admin/pilots"], [2, "/admin/pilots"],
+  ]);
+  assert.deepEqual(analyzeLiveBrief(metrics).followUps.map(({ title, href }) => [title, href]), [
+    ["1 unfinished deletion request", "/admin/privacy"],
+    ["1 pilot without a signed BAA", "/admin/pilots"],
+    ["2 unclosed support tickets", "/admin/support"],
+    ["2 pilots in the conversion window", "/admin/pilots"],
   ]);
 });
 
 test("support briefing never requests or links to the owner-only pilot tracker", async () => {
   const { get, calls } = sources({
-    [overviewPath]: { actor: { role: "SUPPORT" }, counts: { leads14daysWeek: 0, openTickets: 0 } },
+    [overviewPath]: { actor: { role: "SUPPORT" }, counts: { leads14daysWeek: 0, openTickets: 0, usersNewWeek: 0, pendingDeletions: 0 } },
   });
   const metrics = await loadLiveBrief(get);
   assert.deepEqual(calls, [overviewPath]);
-  assert.deepEqual(metrics.map(({ count, href }) => [count, href]), [[0, "/admin/leads"], [0, "/admin/support"]]);
+  assert.deepEqual(metrics.map(({ count, href }) => [count, href]), [[0, "/admin/leads"], [0, "/admin"], [0, "/admin/support"], [0, "/admin/privacy"]]);
+  assert.deepEqual(analyzeLiveBrief(metrics), { followUps: [], unavailable: [] });
 });
 
 test("unavailable sources stay distinct from real zeros while successful metrics still appear", async () => {
   const { get } = sources({
     [overviewPath]: {
       actor: { role: "OWNER" },
-      counts: { leads14daysWeek: 0, openTickets: 0 },
+      counts: { leads14daysWeek: 0, openTickets: 1, usersNewWeek: 0, pendingDeletions: 0 },
       unavailableCounts: { leads14daysWeek: true, openTickets: false },
     },
   });
   const metrics = await loadLiveBrief(get);
-  assert.deepEqual(metrics.map(({ count }) => count), [null, 0, null, null]);
+  assert.deepEqual(metrics.map(({ count }) => count), [null, 0, 1, 0, null, null]);
+  const analysis = analyzeLiveBrief(metrics);
+  assert.deepEqual(analysis.followUps.map(({ title }) => title), ["1 unclosed support ticket"]);
+  assert.deepEqual(analysis.unavailable.map(({ id }) => id), ["leads", "pilot-agreements", "pilot-conversions"]);
 });
 
 test("a failed overview request stops the live briefing", async () => {

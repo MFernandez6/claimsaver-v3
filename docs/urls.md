@@ -4,6 +4,8 @@ Host: `https://www.claimsaverplus.com`
 
 Printable copy: [ClaimSaver-Plus-url-endings.pdf](./ClaimSaver-Plus-url-endings.pdf)
 
+For the full searchable inventory, open [Company HQ](https://www.claimsaverplus.com/admin/hq) → **Floor 1: Website Operations** → **URL directory**.
+
 ## Hand these out
 
 | Path | Who | What |

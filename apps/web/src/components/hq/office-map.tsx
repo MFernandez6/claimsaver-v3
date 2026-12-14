@@ -3,23 +3,13 @@
 import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Maximize, Minus, Plus, Route } from "lucide-react";
 import { PERSON_BY_ID, type FloorId, type Furniture, type Office, type OfficeId, type Person } from "./offices";
-import { directionalNeighbor, ELEVATOR, hallwayPath, type Direction, type MapPoint } from "./map-navigation";
+import { directionalNeighbor, doorstep, ELEVATOR, floorPlan, hallwayPath, roomPosition, roomX, type Direction, type MapPoint, type RoomBounds as Bounds } from "./map-navigation";
 import styles from "./hq.module.css";
 
 type Point = [number, number, number?];
-type Bounds = [number, number, number, number];
 
 const WIDTH = 1000;
 const HEIGHT = 542;
-const ROOMS: Bounds[] = [
-  [0.35, 0.35, 3.32, 4.24], [3.48, 0.35, 6.52, 4.24], [6.68, 0.35, 9.65, 4.24],
-  [0.35, 5.76, 3.32, 9.65], [3.48, 5.76, 6.52, 9.65], [6.68, 5.76, 9.65, 9.65],
-];
-const FLOOR_LAYOUTS: Record<FloorId, number[]> = {
-  executive: [3, 0, 1, 4, 2, 5],
-  technology: [0, 2, 3, 5],
-  customer: [0, 2, 3, 5],
-};
 
 function project(x: number, y: number, z = 0): [number, number] {
   return [500 + (x - y) * 44, 66 + (x + y) * 21 - z * 43];
@@ -175,14 +165,6 @@ function offsetBounds([x, y, x1, y1]: Bounds, n: number): Bounds {
   return [x + n, y + n, x1 - n, y1 - n];
 }
 
-function roomPosition([x, y]: Bounds): Point {
-  return [x + 1.92, y + (y < 5 ? 2.98 : 1.63)];
-}
-
-function doorstep([x, y]: Bounds): MapPoint {
-  return [x + 1.42, y < 5 ? 4.12 : 5.94];
-}
-
 function WalkingChairman({ at: [x, y] }: { at: MapPoint }) {
   const avatar = useRef<SVGGElement>(null);
   const last = useRef<MapPoint>(ELEVATOR);
@@ -232,15 +214,14 @@ function wallPanels(x: number, y: number, color: string) {
 
 type MapRoom = { office: Office; bounds: Bounds };
 
-function FloorArt({ rooms, selected, routes, markerId, floor }: { rooms: MapRoom[]; selected: Person; routes: boolean; markerId: string; floor: FloorId }) {
+function FloorArt({ rooms, slots, selected, routes, markerId, floor }: { rooms: MapRoom[]; slots: Bounds[]; selected: Person; routes: boolean; markerId: string; floor: FloorId }) {
   const activeRoom = rooms.find(({ office }) => office.id === selected.officeId);
   const officeManager = activeRoom && PERSON_BY_ID[activeRoom.office.id].reportsTo;
   const destination = officeManager && rooms.find(({ office }) => office.id === PERSON_BY_ID[officeManager].officeId);
   let route: Point[] | null = null;
   if (routes && activeRoom && officeManager) {
     const from = roomPosition(activeRoom.bounds);
-    const next = destination ? roomPosition(destination.bounds) : [10.33, 5] as Point;
-    route = [from, [from[0], 5], [next[0], 5], next];
+    route = hallwayPath(from, destination ? roomPosition(destination.bounds) : ELEVATOR);
   }
 
   const pieces: { depth: number; art: ReactNode }[] = [];
@@ -250,10 +231,11 @@ function FloorArt({ rooms, selected, routes, markerId, floor }: { rooms: MapRoom
     const active = office.id === selected.officeId;
     const character = active ? selected : PERSON_BY_ID[office.id];
     const north = y < 5;
+    const fixtureX = x + (x1 - x < 2.5 ? 0.12 : 0.26);
     const fixtureY = north ? y + 0.57 : y + 2.08;
     pieces.push({
-      depth: x + 0.94 + fixtureY + 0.6,
-      art: <OfficeFurniture kind={office.fixture} x={x + 0.26} y={fixtureY} color={office.color} />,
+      depth: fixtureX + 0.68 + fixtureY + 0.6,
+      art: <OfficeFurniture kind={office.fixture} x={fixtureX} y={fixtureY} color={office.color} />,
     });
     pieces.push({
       depth: x + y1 + 0.38,
@@ -302,7 +284,7 @@ function FloorArt({ rooms, selected, routes, markerId, floor }: { rooms: MapRoom
       {[0.7, 2.45, 4.03, 5.97, 7.55, 9.3].map((x, index) => (
         <Plane key={x} b={[x - 0.05, 4.92, x + 0.05, 5.08]} fill={index % 2 ? "#22d3ee" : "#ff4d8d"} />
       ))}
-      {ROOMS.filter((bounds) => !rooms.some((room) => room.bounds === bounds)).map(([x, y, x1, y1]) => (
+      {slots.filter((bounds) => !rooms.some((room) => room.bounds === bounds)).map(([x, y, x1, y1]) => (
         <g key={`${x}-${y}`}>
           <Plane b={[x, y, x1, y1]} fill="#14101c" stroke="#4a3058" />
           <Plane b={[x + 0.45, y + 0.5, x1 - 0.45, y1 - 0.5]} fill="#1c1428" stroke="#ff4d8d55" />
@@ -319,12 +301,12 @@ function FloorArt({ rooms, selected, routes, markerId, floor }: { rooms: MapRoom
             <Plane b={bounds} fill={active ? "#10241f" : "#181422"} stroke={active ? "#22d3ee" : "#4a3058"} z={0.025} />
             <polygon points={polygon([[x, y, 0.03], [x1, y, 0.03], [x1, bounds[3], 0.03], [x, bounds[3], 0.03]])} fill={office.color} opacity={active ? ".28" : ".12"} />
             <Plane b={offsetBounds(bounds, 0.17)} fill="none" stroke={active ? "#ff4d8d" : "#22d3ee55"} z={0.03} />
-            <Plane b={[x + 0.65, y + 0.85, x + 2.59, y + 3.31]} fill={active ? "#0e2e2a" : "#201828"} stroke={active ? "#22d3ee" : "#3a2844"} z={0.04} />
-            <Plane b={[x + 0.78, y + 0.99, x + 2.46, y + 3.17]} fill="none" stroke="#ffffff18" z={0.042} />
+            <Plane b={[roomX(bounds, 0.65), y + 0.85, roomX(bounds, 2.59), y + 3.31]} fill={active ? "#0e2e2a" : "#201828"} stroke={active ? "#22d3ee" : "#3a2844"} z={0.04} />
+            <Plane b={[roomX(bounds, 0.78), y + 0.99, roomX(bounds, 2.46), y + 3.17]} fill="none" stroke="#ffffff18" z={0.042} />
             <Box x={x} y={y} w={x1 - x} d={0.085} h={0.32} top={office.color} front="#1a1224" side="#120c18" />
             <Box x={x} y={y + 0.07} w={0.11} d={0.94} h={0.32} top={office.color} front="#1a1224" side="#120c18" />
             {wallPanels(x + 0.17, y + 0.093, office.color)}
-            <Plane b={[x + 1.35, y < 5 ? bounds[3] - 0.15 : y + 0.14, x + 2.32, y < 5 ? bounds[3] - 0.07 : y + 0.22]} fill={office.color} z={0.052} />
+            <Plane b={[roomX(bounds, 1.35), y < 5 ? bounds[3] - 0.15 : y + 0.14, roomX(bounds, 2.32), y < 5 ? bounds[3] - 0.07 : y + 0.22]} fill={office.color} z={0.052} />
           </g>
         );
       })}
@@ -359,7 +341,8 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onT
   setZoom: (zoom: number) => void;
   markerId: string;
 }) {
-  const rooms = offices.map((office, index) => ({ office, bounds: ROOMS[FLOOR_LAYOUTS[floor][index]] }));
+  const plan = floorPlan(floor);
+  const rooms = offices.map((office, index) => ({ office, bounds: plan.offices[index] }));
   function walk(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "Enter" && event.target === event.currentTarget) {
@@ -377,14 +360,14 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onT
     }
   }
   return (
-    <div className={styles.stage}>
+    <div className={styles.stage} data-floor={floor}>
       <div className={styles.stageTop}>
         <div className={styles.floorTag}><span /> Floor {Number(floorNumber)}</div>
         <button type="button" className={styles.stageControl} aria-pressed={routes} onClick={onToggleRoutes}><Route size={15} /> <span>Reporting lines</span></button>
       </div>
       <div className={styles.mapScroll} tabIndex={0} role="group" aria-label="Explore the floor with the arrow keys" onKeyDown={walk}>
         <div className={styles.mapDrawing} style={{ width: `${zoom * 100}%` }}>
-          <FloorArt rooms={rooms} selected={selected} routes={routes} markerId={markerId} floor={floor} />
+          <FloorArt rooms={rooms} slots={plan.slots} selected={selected} routes={routes} markerId={markerId} floor={floor} />
           {rooms.map(({ office, bounds }) => {
             const [px, py] = project(...roomPosition(bounds));
             const props = { "--room": office.color, left: `${px / WIDTH * 100}%`, top: `${py / HEIGHT * 100}%` } as CSSProperties;

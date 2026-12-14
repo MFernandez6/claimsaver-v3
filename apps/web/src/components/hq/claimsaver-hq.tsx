@@ -2,16 +2,21 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import {
   Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, CircleCheck,
   CircleHelp, ClipboardList, Flag, Layers3, LayoutGrid, MapPin, MessageCircle, Network, Search, Send, X,
 } from "lucide-react";
+import { webApi } from "@/lib/api/client";
 import { ActivityBoard, ChairmanBrief, OfficePortrait, OrgChart, TaskCard, VisitPerson, type TaskActions } from "./boardroom";
+import { LiveAnalysis } from "./live-brief";
+import { loadLiveBrief } from "./live-brief-data";
+import { createLiveBriefSession } from "./live-brief-session";
 import { OfficeMap } from "./office-map";
+import { WebsiteDeskPages, WebsiteDirectory } from "./website-directory";
 import {
-  advanceRequest, chairmanSnapshot, createRequest, DEPARTMENTS, directReports, FLOORS, inferTopic, OFFICE_BY_ID, OFFICES,
-  officeReply, PEOPLE, PERSON_BY_ID, personalFocus, PROMPTS, reportingChain, requestText, REQUEST_LIMIT,
+  advanceRequest, chairmanSnapshot, createRequest, DEPARTMENTS, directReports, findPeople, FLOORS, inferTopic, OFFICE_BY_ID, OFFICES,
+  officeReply, PEOPLE, PERSON_BY_ID, personalFocus, PROMPTS, reportingChain, requestText, REQUEST_LIMIT, WEBSITE_PROMPT,
   type BriefingTopic, type FloorId, type HQRequest, type PersonId,
 } from "./offices";
 import styles from "./hq.module.css";
@@ -19,10 +24,12 @@ import styles from "./hq.module.css";
 type Message = { id: string; speaker: "user" | "office"; text: string };
 type Threads = Partial<Record<PersonId, Message[]>>;
 type Mode = "ask" | "assign";
-type View = "map" | "org" | "brief" | "activity";
+type View = "map" | "org" | "brief" | "analysis" | "activity";
 type Assignee = Exclude<PersonId, "chair">;
 type DeskTab = "conversation" | "people" | "tasks";
-const VIEW_HEADINGS: Record<View, string> = { map: "hq-map-heading", org: "hq-org-heading", brief: "hq-brief-heading", activity: "hq-activity-heading" };
+const VIEW_HEADINGS: Record<View, string> = {
+  map: "hq-map-heading", org: "hq-org-heading", brief: "hq-brief-heading", analysis: "hq-analysis-heading", activity: "hq-activity-heading",
+};
 
 function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity, onBrief, onOrg, headingRef, initialMode, tab, setTab, actions }: {
   selected: PersonId;
@@ -50,6 +57,7 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
   const manager = person.reportsTo;
   const reports = directReports(selected);
   const chain = reportingChain(selected);
+  const prompts = office.pages ? [WEBSITE_PROMPT, ...PROMPTS] : PROMPTS;
 
   useEffect(() => {
     if (history.current && messages.length) history.current.scrollTop = history.current.scrollHeight;
@@ -80,6 +88,7 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
         <span className={styles.roomChip}><MapPin size={13} /> {office.room}</span>
         {selected !== "chair" && <span className={styles.status} data-watch={office.status === "Needs attention"}><i /> {office.status}</span>}
       </div>
+      {office.pages && <WebsiteDeskPages pages={office.pages} />}
       <div className={styles.deskTabs} role="group" aria-label="Desk views">
         <button type="button" aria-pressed={tab === "conversation"} onClick={() => setTab("conversation")}><MessageCircle size={16} /> {selected === "chair" ? "My office" : "Chat"}</button>
         <button type="button" aria-pressed={tab === "people"} onClick={() => setTab("people")}><Network size={16} /> Team</button>
@@ -127,7 +136,7 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
           ))}
         </div>
         {selected !== "chair" && <div className={styles.prompts} aria-label="Suggested questions">
-          {PROMPTS.map(({ label, topic }) => (
+          {prompts.map(({ label, topic }) => (
             <button type="button" key={topic} onClick={() => onSend(label, "ask", assignee, topic)}>{label}</button>
           ))}
         </div>}
@@ -175,12 +184,7 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
 function FindPerson({ onVisit }: { onVisit: (id: PersonId) => void }) {
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
-  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matches = terms.length ? PEOPLE.filter((person) => {
-    const office = OFFICE_BY_ID[person.officeId];
-    const searchable = `${person.name} ${person.title} ${office.room} ${office.mapLabel}`.toLowerCase();
-    return terms.every((term) => searchable.includes(term));
-  }) : [];
+  const matches = findPeople(query);
 
   function choose(id: PersonId) {
     setQuery("");
@@ -200,11 +204,11 @@ function FindPerson({ onVisit }: { onVisit: (id: PersonId) => void }) {
         if (matches[0]) choose(matches[0].id);
       }}>
         <Search size={17} />
-        <input ref={search} aria-label="Search by name, role, or team" placeholder="Find a person…" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+        <input ref={search} aria-label="Search by name, role, team, or web address" placeholder="Find a person or URL…" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
         {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); search.current?.focus(); }}><X size={17} /></button>}
       </form>
-      {terms.length > 0 && <div className={styles.findResults}>
-        <p role="status">{matches.length ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}` : "No matches. Try a name like Pam or a role like CFO."}</p>
+      {query.trim() && <div className={styles.findResults}>
+        <p role="status">{matches.length ? `${matches.length} ${matches.length === 1 ? "match" : "matches"}` : "No matches. Try Pam, CFO, or /clinic-demo."}</p>
         {matches.slice(0, 6).map((person) => <VisitPerson key={person.id} id={person.id} onVisit={choose} />)}
         {matches.length > 6 && <p>Showing the first 6. Type more to narrow the results.</p>}
       </div>}
@@ -215,6 +219,11 @@ function FindPerson({ onVisit }: { onVisit: (id: PersonId) => void }) {
 export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
   const [selected, setSelected] = useState<PersonId>("ceo");
   const [view, setView] = useState<View>("map");
+  const [liveSession] = useState(() => createLiveBriefSession((signal) =>
+    loadLiveBrief((path) => webApi.get(path, { cache: "no-store", signal }))));
+  const liveSnapshot = useSyncExternalStore(liveSession.subscribe, liveSession.getSnapshot, liveSession.getSnapshot);
+  useEffect(() => liveSession.cancel, [liveSession]);
+  const live = preview ? null : { snapshot: liveSnapshot, onRefresh: () => { void liveSession.refresh(); } };
   const [deskMode, setDeskMode] = useState<Mode>("ask");
   const [deskTab, setDeskTab] = useState<DeskTab>("conversation");
   const [routes, setRoutes] = useState(false);
@@ -234,6 +243,7 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
   const floorOffices = OFFICES.filter((office) => office.floor === floor.id);
 
   function showView(destination: View) {
+    if (destination === "brief" && live) void liveSession.refresh("if-idle");
     if (view === destination) return;
     setView(destination);
     requestAnimationFrame(() => {
@@ -241,6 +251,11 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: "nearest" });
     });
+  }
+
+  function openLiveAnalysis() {
+    live?.onRefresh();
+    showView("analysis");
   }
 
   function focusDesk() {
@@ -325,6 +340,7 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
             <button type="button" aria-pressed={view === "map"} onClick={() => showView("map")}><LayoutGrid size={16} /> Office map</button>
             <button type="button" aria-pressed={view === "org"} onClick={() => showView("org")}><Network size={16} /> Org chart</button>
             <button type="button" aria-pressed={view === "brief"} onClick={() => showView("brief")}><Flag size={16} /> CEO brief</button>
+            <button type="button" className={styles.liveNav} aria-pressed={view === "analysis"} onClick={openLiveAnalysis}><Activity size={16} /> Live analysis</button>
             <button type="button" aria-pressed={view === "activity"} onClick={() => showView("activity")}><ClipboardList size={16} /> Tasks {inFlight.length > 0 && <span>{inFlight.length}</span>}</button>
           </nav>
           <div className={styles.headerRight}>
@@ -365,6 +381,7 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
                 <span><Layers3 size={15} /> Elevator</span>
                 {FLOORS.map((item) => <button key={item.id} type="button" aria-pressed={item.id === floor.id} onClick={() => selectFloor(item.id)}><b>{item.number}</b>{item.label}</button>)}
               </div>
+              {floor.id === "website" && <WebsiteDirectory offices={floorOffices} onVisit={(id) => visit(id, "panel")} />}
               <OfficeMap floor={floor.id} floorNumber={floor.number} offices={floorOffices} selected={person} onSelect={(id) => visit(id, "map")} onTalk={focusDesk} routes={routes} onToggleRoutes={() => setRoutes((current) => !current)} zoom={zoom} setZoom={setZoom} markerId={markerId} />
               <div className={styles.walkBar}>
                 <div><p><MapPin size={15} /> {OFFICE_BY_ID[person.officeId].room}</p><small>Select an office or use the arrow keys to walk.</small></div>
@@ -391,7 +408,8 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
             <OfficeDesk key={`${selected}-${deskMode}`} selected={selected} initialMode={deskMode} messages={threads[selected] ?? []} requests={tasksHere} onSelect={(id) => visit(id, "panel")} onSend={send} onActivity={() => showView("activity")} onBrief={() => showView("brief")} onOrg={() => showView("org")} headingRef={heading} tab={deskTab} setTab={setDeskTab} actions={actions} />
           </div>
         ) : view === "org" ? <OrgChart onVisit={(id) => visit(id, "panel")} />
-          : view === "brief" ? <ChairmanBrief requests={requests} preview={preview} onVisit={(id) => visit(id, "panel")} onAssign={openAssignment} onActivity={() => showView("activity")} />
+          : view === "brief" ? <ChairmanBrief requests={requests} live={live} onVisit={(id) => visit(id, "panel")} onAssign={openAssignment} onActivity={() => showView("activity")} />
+          : view === "analysis" ? <LiveAnalysis live={live} onBrief={() => showView("brief")} />
           : <ActivityBoard requests={requests} actions={actions} onVisit={(id) => visit(id, "panel")} onDesk={(id) => visit(id, "panel", "tasks")} onAssign={openAssignment} onBrief={() => showView("brief")} />}
         <p className={styles.footer}><CircleHelp size={16} /> An unofficial Office-themed simulation. Tasks and chats reset when you leave HQ.</p>
       </div>
