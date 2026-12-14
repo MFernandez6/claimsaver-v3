@@ -9,32 +9,42 @@ import { Input } from "@/components/ui/input";
 import type { Me } from "@claimsaver/shared";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { isSupabaseBrowserConfigured } from "@/lib/supabase/env-public";
-import { safeNextPath } from "@/lib/auth/next-path";
+import { isAdminPath, safeNextPath } from "@/lib/auth/next-path";
 import { resolvePostLoginPath } from "@/lib/auth/signed-in-home";
 import { normalizeEmail } from "@/lib/auth/email";
+import { defaultSignInMethod } from "@/lib/auth/email-callback";
 import { requestEmailSignIn } from "@/lib/auth/email-sign-in";
 import { webApi } from "@/lib/api/client";
 import { identifyUser } from "@/lib/analytics/heycatch";
 import { siteUrl } from "@/lib/utils";
 
 export default function LoginInner() {
+  const params = useSearchParams();
+  const next = safeNextPath(params.get("next"));
+  const linkError = params.get("error");
+  return <LoginForm key={JSON.stringify([next, linkError])} next={next} linkError={linkError} />;
+}
+
+function LoginForm({ next, linkError }: { next: string; linkError: string | null }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useSearchParams();
-  const next = safeNextPath(params.get("next"), "/dashboard");
+  const staff = isAdminPath(next);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(
-    params.get("error") === "confirm" ? t("auth.confirmFailed") : null,
-  );
+  const [error, setError] = useState<string | null>(null);
+  const [dismissedLinkError, setDismissedLinkError] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [method, setMethod] = useState<"password" | "email">("password");
+  const [method, setMethod] = useState(() => defaultSignInMethod(next, linkError));
   const [linkRequested, setLinkRequested] = useState(false);
+  const message = error ?? (!dismissedLinkError && linkError === "link" ? t("auth.emailLinkExpired")
+    : !dismissedLinkError && linkError === "confirm" ? t("auth.confirmFailed") : null);
 
-  function changeMethod() {
-    setMethod((current) => (current === "password" ? "email" : "password"));
+  function changeMethod(nextMethod: typeof method) {
+    if (method === nextMethod) return;
+    setMethod(nextMethod);
     setPassword("");
     setError(null);
+    setDismissedLinkError(true);
     setLinkRequested(false);
   }
 
@@ -42,6 +52,7 @@ export default function LoginInner() {
     e.preventDefault();
     if (loading) return;
     setError(null);
+    setDismissedLinkError(true);
     if (!isSupabaseBrowserConfigured()) {
       setError(t("auth.authNotConfigured"));
       return;
@@ -49,7 +60,7 @@ export default function LoginInner() {
     setLoading(true);
     if (method === "email") {
       try {
-        await requestEmailSignIn(getBrowserSupabase().auth, email, siteUrl());
+        await requestEmailSignIn(getBrowserSupabase().auth, email, siteUrl(), next);
         setLinkRequested(true);
       } catch {
         setError(t("auth.emailLinkFailed"));
@@ -59,10 +70,16 @@ export default function LoginInner() {
       return;
     }
 
-    const { data, error: err } = await getBrowserSupabase().auth.signInWithPassword({
+    const result = await getBrowserSupabase().auth.signInWithPassword({
       email: normalizeEmail(email),
       password,
-    });
+    }).catch(() => null);
+    if (!result) {
+      setLoading(false);
+      setError(t("auth.signInFailed"));
+      return;
+    }
+    const { data, error: err } = result;
     if (err) {
       setLoading(false);
       if (err.code === "email_not_confirmed") {
@@ -87,18 +104,40 @@ export default function LoginInner() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-24">
-      <h1 className="text-3xl font-bold text-slate-900">{t("auth.signInTitle")}</h1>
-      <p className="mt-2 text-sm text-slate-500">{t("auth.signInSubtitle")}</p>
+    <div className="mx-auto max-w-md px-4 py-10 sm:py-24">
+      <h1 className="text-3xl font-bold text-slate-900">{t(staff ? "auth.staffSignIn" : "auth.signInTitle")}</h1>
+      <p className="mt-2 text-sm text-slate-600">{t(staff ? "auth.staffSignInSubtitle" : "auth.signInSubtitle")}</p>
+      <div className="mt-6 grid grid-cols-2 gap-2" role="group" aria-label={t("auth.signInMethod")}>
+        <Button type="button" variant={method === "email" ? "secondary" : "outline"} className="whitespace-normal px-2" aria-pressed={method === "email"} disabled={loading} onClick={() => changeMethod("email")}>
+          {t("auth.emailLinkMethod")}
+        </Button>
+        <Button type="button" variant={method === "password" ? "secondary" : "outline"} className="whitespace-normal px-2" aria-pressed={method === "password"} disabled={loading} onClick={() => changeMethod("password")}>
+          {t("auth.passwordMethod")}
+        </Button>
+      </div>
+      {message && <p role="alert" className="mt-4 text-sm text-red-600">{message}</p>}
       {linkRequested ? (
-        <p role="status" className="mt-8 text-sm text-slate-600">{t("auth.emailLinkSent")}</p>
+        <div className="mt-4 space-y-3">
+          <div role="status" className="space-y-2 text-sm text-slate-600">
+            <p>{t("auth.emailLinkSent")}</p>
+            <p>{t("auth.emailLinkBrowser")}</p>
+          </div>
+          <Button type="button" variant="outline" className="w-full whitespace-normal text-center" onClick={() => setLinkRequested(false)}>
+            {t("auth.useAnotherEmail")}
+          </Button>
+        </div>
       ) : (
-        <form onSubmit={onSubmit} className="mt-8 space-y-4">
-          <Input type="email" required aria-label={t("common.email")} autoComplete="email" placeholder={t("common.email")} value={email} onChange={(e) => setEmail(e.target.value)} />
+        <form onSubmit={onSubmit} className="mt-4 space-y-4">
+          <label className="block space-y-1 text-sm">
+            <span>{t("common.email")}</span>
+            <Input type="email" required autoComplete="email" className="h-11" disabled={loading} value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
           {method === "password" && (
-            <Input type="password" required aria-label={t("common.password")} autoComplete="current-password" placeholder={t("common.password")} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <label className="block space-y-1 text-sm">
+              <span>{t("common.password")}</span>
+              <Input type="password" required autoComplete="current-password" className="h-11" disabled={loading} value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
           )}
-          {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
           <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-emerald-600 to-teal-800">
             {method === "email"
               ? t(loading ? "auth.sendingEmailLink" : "auth.sendEmailLink")
@@ -106,25 +145,24 @@ export default function LoginInner() {
           </Button>
         </form>
       )}
-      <Button type="button" variant="outline" className="mt-4 w-full" disabled={loading} onClick={changeMethod}>
-        {t(method === "password" ? "auth.useEmailLink" : "auth.usePassword")}
-      </Button>
-      {linkRequested && (
-        <button type="button" className="mt-4 block text-sm text-teal-800 underline" onClick={() => setLinkRequested(false)}>
-          {t("auth.useAnotherEmail")}
-        </button>
-      )}
       {method === "password" && (
         <p className="mt-4 text-sm">
-          <Link href="/forgot-password" className="text-teal-800 underline">{t("auth.forgotPassword")}</Link>
+          <Link href={`/forgot-password?next=${encodeURIComponent(next)}`} className="text-teal-800 underline">{t("auth.forgotPassword")}</Link>
         </p>
       )}
-      <p className="mt-2 text-sm text-slate-600">
-        {t("auth.newHere")}{" "}
-        <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-teal-800 underline">
-          {t("auth.createAccount")}
-        </Link>
-      </p>
+      {staff ? (
+        <p className="mt-4 text-sm"><Link href="/contact" className="text-teal-800 underline">{t("auth.signInSupport")}</Link></p>
+      ) : (
+        <div className="mt-4 space-y-3 text-sm text-slate-600">
+          <p>
+            {t("auth.newHere")}{" "}
+            <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-teal-800 underline">
+              {t("auth.createAccount")}
+            </Link>
+          </p>
+          {next === "/dashboard" && <Link href="/login?next=%2Fadmin" className="inline-flex min-h-11 items-center text-teal-800 underline">{t("auth.staffSignIn")}</Link>}
+        </div>
+      )}
     </div>
   );
 }

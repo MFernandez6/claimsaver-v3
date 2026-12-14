@@ -10,9 +10,9 @@ Open `/admin/hq` from **Company HQ** in the staff navigation. You play Chairman 
 
 Open **URL directory** below the Floor 1 elevator for the full page inventory, grouped by office. Filter by URL, title, or access (for example `owner` or `clinic staff`). The directory includes short links, redirects, localized pages, and checklist downloads. Invite and record templates, checkout and verification steps, and the development preview are listed for reference only. API endpoints and build assets are not included.
 
-Choose **Live analysis** in the HQ navbar for a fresh snapshot and rule-based follow-ups. **CEO brief → Live operations** uses that same snapshot, including its findings and timestamp. Opening the CEO brief first also loads the snapshot. **Refresh** in either view updates both, and switching views does not restart a check in progress. Staff can see seven-day leads and signups, unclosed support tickets, and unfinished deletion requests. Owners also see pilots without a signed BAA and pilots in the conversion window. Unavailable counts are shown separately from zero, and every finding links to its source dashboard. This is on demand: it neither changes source records nor rewrites the simulation brief.
+Choose **Live analysis** in the HQ navbar for a fresh snapshot and rule-based follow-ups. **CEO brief → Live operations** and the relevant desks use that same snapshot. Opening the CEO brief first also loads it. **Refresh** in either view updates the shared counts and timestamp. Switching views does not restart a check in progress. Staff see the counts their roles allow: seven-day leads and signups, unclosed tickets, unfinished deletion requests, and for owners, pilots without a signed BAA and pilots in the conversion window. Unavailable counts are shown separately from zero, and every finding links to its source dashboard. Refreshing does not change source records.
 
-**Simulation brief** contains the fictional department updates and task results. Choose **Assign a task**, pick an employee, and follow the task from Michael’s desk. Each desk can pass it to the next person or report the result back to its manager. The **Task board** shows all simulation tasks. Instructions and conversations stay in memory while HQ is open; they do not notify staff, change records, or survive a reload. For a local walkthrough without a staff login, start `npm run dev` and open `/hq-preview`. The preview route is development-only and shows only the simulation.
+The staff and reporting lines are fictional. Desk chat helps you find the right role or URL; it doesn’t invent operational updates or answer with AI. The **Task board** starts empty and shows only tasks you create in the session. You can manually pass a task between desks and add your result to a separate section of the CEO brief. Tasks and conversations stay in memory while HQ is open; they do not notify staff, change records, or survive a reload. For a local walkthrough without a staff login, start `npm run dev` and open `/hq-preview`. The preview route is development-only and does not fetch live data.
 
 ## Roles
 
@@ -46,9 +46,11 @@ OWNER/SUPPORT request a session from a user page with a **ticket + reason**. The
 
 ## Staff login (email link and verification code)
 
-On `/login`, choose **Sign in with an email link**, enter your existing staff email, and open the link from your inbox. You can also sign in with a password.
+Open `/admin/hq`, or choose **Staff sign-in** on `/login`. Staff sign-in defaults to **Email link**. Enter your existing staff email and open the latest link from your inbox. If the link is no longer valid, request a new one from the sign-in page. **Password** is still available.
 
-After either sign-in method, `/admin/mfa` emails a 6-digit verification code to the staff inbox and can also send it to the configured admin phone. Codes expire in 10 minutes and are stored hashed. Use the newest email if more than one arrives. After verification, open **Company HQ** from the admin console.
+After either sign-in method, `/admin/mfa` emails a 6-digit verification code to the staff inbox and can also send it to the configured admin phone. Codes expire in 10 minutes and are stored hashed. Use the newest email if more than one arrives. After verification, staff can return to the requested admin page.
+
+Direct return from an email link requires the updated Magic Link template in hosted Supabase Auth. With the older template, staff land on Admin Overview and can open **Company HQ** from there.
 
 An email sign-in link does not reset your password. Changing a password still requires any MFA already enrolled on the account.
 

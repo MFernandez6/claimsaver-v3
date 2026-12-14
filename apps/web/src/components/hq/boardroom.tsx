@@ -74,54 +74,30 @@ export function ChairmanBrief({ requests, live, onVisit, onAssign, onActivity }:
   onAssign: () => void;
   onActivity: () => void;
 }) {
-  const { attention, inFlight, briefed } = chairmanSnapshot(requests);
+  const { inFlight, briefed } = chairmanSnapshot(requests);
   return (
     <section className={styles.activityBoard} aria-labelledby="hq-brief-heading">
       <div className={styles.activityHeader}>
-        <div><h1 id="hq-brief-heading" tabIndex={-1}><Flag size={22} /> CEO brief</h1><p>{live ? "The latest live snapshot and the separate HQ simulation." : "Preview of the HQ simulation. Live operations are available in the staff console."}</p></div>
+        <div><h1 id="hq-brief-heading" tabIndex={-1}><Flag size={22} /> CEO brief</h1><p>{live ? "Dashboard counts and follow-ups from the latest live snapshot." : "This preview doesn’t fetch operational data. Open staff HQ for the live brief."}</p></div>
       </div>
       {live && <LiveBrief {...live} inCeoBrief />}
-      <div className={`${styles.activityHeader} ${styles.simulationBriefHeader}`}>
-        <div><h2>Simulation brief</h2><p>Scripted department updates and tasks from this session.</p></div>
-        <button type="button" className={styles.secondaryButton} onClick={onAssign}><ClipboardList size={17} /> Assign a task</button>
-      </div>
-      <div className={styles.chiefNote}>
-        <OfficePortrait personId="ceo" />
-        <div><strong>Michael Scott <small>CEO</small></strong><p>{DEPARTMENTS.length - attention.length} of {DEPARTMENTS.length} departments are on track. I’m keeping an eye on two things: the clinic pilot still needs a signed agreement, and people are having trouble finding the upload button on their phones.</p></div>
-      </div>
-      <div className={styles.taskColumns}>
-        <section className={styles.taskColumn} aria-label="Needs attention">
-          <h3>Needs attention <span>{attention.length}</span></h3>
-          {attention.map((office) => (
-            <article key={office.id} className={styles.taskCard}>
-              <VisitPerson id={office.id} onVisit={onVisit} prefix={office.mapLabel} />
-              <p>{office.blocker}</p>
-            </article>
-          ))}
-        </section>
-        <section className={styles.taskColumn} aria-label="Task results">
-          <h3>Task results <span>{briefed.length}</span></h3>
-          {briefed.length === 0 && <p className={styles.emptyColumn}>No results yet. They’ll show up here when Michael reports back on your tasks.</p>}
+      {requests.length > 0 && (
+        <section className={`${styles.taskColumn} ${styles.sessionResults}`} aria-label="Your session task results">
+          <div className={styles.activityHeader}>
+            <div><h2>Your session task results</h2><p>Only tasks and notes you entered in this HQ session. They aren’t part of Live operations.</p></div>
+            <button type="button" className={styles.secondaryButton} onClick={onAssign}><ClipboardList size={17} /> Assign a task</button>
+          </div>
+          {briefed.length === 0 && <p className={styles.emptyColumn}>No session tasks have been added to the brief yet.</p>}
           {briefed.map((task) => (
             <article key={task.id} className={styles.taskCard}>
-              <VisitPerson id={task.route[task.route.length - 1]} onVisit={onVisit} prefix="Completed by" />
+              <VisitPerson id={task.route[task.route.length - 1]} onVisit={onVisit} prefix="Assigned desk" />
               <p>{task.text}</p>
               <p className={styles.result}><strong>Result:</strong> {task.outcome ?? "Completed without a note."}</p>
             </article>
           ))}
           {inFlight.length > 0 && <button className={styles.taskToggle} type="button" onClick={onActivity}>View open tasks <ArrowRight size={15} /></button>}
         </section>
-      </div>
-      <h3 className={styles.sectionLabel}>Department updates</h3>
-      <div className={styles.orgGrid}>
-        {DEPARTMENTS.map((office) => (
-          <article key={office.id} className={styles.executiveReport}>
-            <VisitPerson id={office.id} onVisit={onVisit} prefix={office.mapLabel} />
-            <p>{office.briefing}</p>
-            <span className={styles.status} data-watch={office.status === "Needs attention"}><i /> {office.status}</span>
-          </article>
-        ))}
-      </div>
+      )}
     </section>
   );
 }
@@ -155,7 +131,7 @@ export function TaskCard({ task, actions, onVisit, onDesk, follow = false }: {
       {ready && (
         <label className={styles.outcome}>
           Result (optional)
-          <textarea rows={2} maxLength={REQUEST_LIMIT} value={actions.outcomeDrafts[task.id] ?? ""} onChange={(event) => actions.onOutcomeChange(task.id, event.currentTarget.value)} placeholder={`What did ${assignee.name.split(" ")[0]} find?`} />
+          <textarea rows={2} maxLength={REQUEST_LIMIT} value={actions.outcomeDrafts[task.id] ?? ""} onChange={(event) => actions.onOutcomeChange(task.id, event.currentTarget.value)} placeholder="Enter your result…" />
         </label>
       )}
       {task.outcome && <p className={styles.result}><strong>Result:</strong> {task.outcome}</p>}
@@ -188,7 +164,7 @@ export function ActivityBoard({ requests, actions, onVisit, onDesk, onAssign, on
   return (
     <section className={styles.activityBoard} aria-labelledby="hq-activity-heading">
       <div className={styles.activityHeader}>
-        <div><h1 id="hq-activity-heading" tabIndex={-1}><ClipboardList size={22} /> Task board</h1><p>See who has each task and follow the result back to Michael.</p></div>
+        <div><h1 id="hq-activity-heading" tabIndex={-1}><ClipboardList size={22} /> Task board</h1><p>Session only. Tasks are passed along manually and don’t notify staff or update business records.</p></div>
         <button type="button" className={styles.secondaryButton} onClick={requests.length ? onAssign : onBrief}>{requests.length ? <ClipboardList size={17} /> : <Flag size={17} />}{requests.length ? "Assign a task" : "Read the CEO brief"}</button>
       </div>
       {requests.length ? (

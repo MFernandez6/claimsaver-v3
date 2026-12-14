@@ -83,7 +83,8 @@ function fallbackLink(href) {
 
 const SIGNUP_LINK = authCallbackLink("signup");
 const RECOVERY_LINK = authCallbackLink("recovery", "/update-password");
-const MAGIC_LINK = authCallbackLink("magiclink");
+// Keep token-hash verification usable in a new tab/browser while preserving the requested page.
+const MAGIC_LINK = `${SITE}/auth/callback?token_hash={{ .TokenHash }}&amp;type=magiclink&amp;redirect_to={{ .RedirectTo | urlquery }}`;
 const EMAIL_CHANGE_LINK = authCallbackLink("email_change");
 const INVITE_LINK = "{{ .ConfirmationURL }}";
 

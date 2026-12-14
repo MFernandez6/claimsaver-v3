@@ -1,4 +1,5 @@
 import { can, type StaffRole } from "../../lib/auth/permissions";
+import type { OfficeId } from "./offices";
 
 type Overview = {
   actor: { role: StaffRole };
@@ -19,6 +20,22 @@ export type BriefMetric = {
   href: string;
   source: string;
 };
+
+const DESK_SOURCES: Partial<Record<OfficeId, readonly MetricId[]>> = {
+  support: ["tickets"],
+  legal: ["privacy", "pilot-agreements"],
+  ops: ["pilot-agreements", "pilot-conversions"],
+  revenue: ["pilot-conversions"],
+  growth: ["leads"],
+  "ad-campaign": ["leads"],
+};
+
+/** Desks display only fields already returned for this staff member. */
+export function metricsForDesk(office: OfficeId, metrics: readonly BriefMetric[]): readonly BriefMetric[] {
+  if (office === "admin-console") return metrics;
+  const sourceIds = DESK_SOURCES[office];
+  return sourceIds ? metrics.filter(({ id }) => sourceIds.includes(id)) : [];
+}
 
 export async function loadLiveBrief(get: <T>(path: string) => Promise<T>): Promise<BriefMetric[]> {
   const { actor, counts, unavailableCounts } = await get<Overview>("/api/v1/admin/overview");

@@ -108,7 +108,7 @@ export async function middleware(request: NextRequest) {
     const state = adminSessionStateFromRequest(request);
     if (state !== "ok") {
       const url = request.nextUrl.clone();
-      const dest = mfaPath(state);
+      const dest = mfaPath(state, `${pathname}${request.nextUrl.search}`);
       url.pathname = dest.split("?")[0] ?? "/admin/mfa";
       url.search = dest.includes("?") ? dest.slice(dest.indexOf("?")) : "";
       const redirect = NextResponse.redirect(url);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzeLiveBrief, loadLiveBrief } from "./live-brief-data";
+import { analyzeLiveBrief, loadLiveBrief, metricsForDesk } from "./live-brief-data";
 
 const overviewPath = "/api/v1/admin/overview";
 const pilotsPath = "/api/v1/admin/pilots";
@@ -39,6 +39,10 @@ test("owner brief shows dashboard counts and flags pilots using tracker status",
     ["2 unclosed support tickets", "/admin/support"],
     ["2 pilots in the conversion window", "/admin/pilots"],
   ]);
+  assert.deepEqual(metricsForDesk("support", metrics).map(({ id, count }) => [id, count]), [["tickets", 2]]);
+  assert.deepEqual(metricsForDesk("ops", metrics).map(({ id, count }) => [id, count]), [["pilot-agreements", 1], ["pilot-conversions", 2]]);
+  assert.equal(metricsForDesk("admin-console", metrics), metrics);
+  assert.deepEqual(metricsForDesk("engineering", metrics), []);
 });
 
 test("support briefing never requests or links to the owner-only pilot tracker", async () => {
@@ -49,6 +53,8 @@ test("support briefing never requests or links to the owner-only pilot tracker",
   assert.deepEqual(calls, [overviewPath]);
   assert.deepEqual(metrics.map(({ count, href }) => [count, href]), [[0, "/admin/leads"], [0, "/admin"], [0, "/admin/support"], [0, "/admin/privacy"]]);
   assert.deepEqual(analyzeLiveBrief(metrics), { followUps: [], unavailable: [] });
+  assert.deepEqual(metricsForDesk("ops", metrics), []);
+  assert.deepEqual(metricsForDesk("support", metrics).map(({ count }) => count), [0]);
 });
 
 test("unavailable sources stay distinct from real zeros while successful metrics still appear", async () => {
@@ -64,6 +70,7 @@ test("unavailable sources stay distinct from real zeros while successful metrics
   const analysis = analyzeLiveBrief(metrics);
   assert.deepEqual(analysis.followUps.map(({ title }) => title), ["1 unclosed support ticket"]);
   assert.deepEqual(analysis.unavailable.map(({ id }) => id), ["leads", "pilot-agreements", "pilot-conversions"]);
+  assert.deepEqual(metricsForDesk("growth", metrics).map(({ count }) => count), [null]);
 });
 
 test("a failed overview request stops the live briefing", async () => {

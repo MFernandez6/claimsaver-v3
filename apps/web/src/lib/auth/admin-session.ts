@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { adminNextPath } from "./next-path";
 
 export const ADMIN_IDLE_MS = 30 * 60 * 1000;
 export const ADMIN_ABSOLUTE_MS = 12 * 60 * 60 * 1000;
@@ -73,7 +74,10 @@ export function clearAdminSessionCookies(response: NextResponse) {
   return response;
 }
 
-export function mfaPath(reason?: AdminSessionState | "enroll") {
-  if (!reason || reason === "ok" || reason === "missing") return "/admin/mfa";
-  return `/admin/mfa?reason=${encodeURIComponent(reason)}`;
+export function mfaPath(reason?: AdminSessionState | "enroll", requested?: string) {
+  const params = new URLSearchParams();
+  if (reason && reason !== "ok" && reason !== "missing") params.set("reason", reason);
+  const next = adminNextPath(requested);
+  if (next !== "/admin") params.set("next", next);
+  return params.size ? `/admin/mfa?${params}` : "/admin/mfa";
 }

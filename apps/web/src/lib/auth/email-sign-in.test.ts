@@ -23,9 +23,25 @@ test("email sign-in requests a link to the auth callback without creating a user
     email: "staff@example.com",
     options: {
       shouldCreateUser: false,
-      emailRedirectTo: "https://www.claimsaverplus.com/auth/callback",
+      emailRedirectTo: "https://www.claimsaverplus.com/auth/callback?flow=sign-in",
     },
   }]);
+});
+
+test("the callback URL preserves the requested in-app destination", async () => {
+  const auth = provider();
+  const next = "/admin/hq?office=website#staff";
+  await requestEmailSignIn(auth, "staff@example.com", "https://www.claimsaverplus.com", next);
+  const callback = new URL(auth.requests[0].options!.emailRedirectTo!);
+  assert.equal(callback.pathname, "/auth/callback");
+  assert.equal(callback.searchParams.get("flow"), "sign-in");
+  assert.equal(callback.searchParams.get("next"), next);
+});
+
+test("an off-site destination is not passed through to the email provider", async () => {
+  const auth = provider();
+  await requestEmailSignIn(auth, "staff@example.com", "https://www.claimsaverplus.com", "https://example.net/");
+  assert.equal(new URL(auth.requests[0].options!.emailRedirectTo!).searchParams.has("next"), false);
 });
 
 test("a missing account gets the same response as a successful request", async () => {

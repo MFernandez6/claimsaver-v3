@@ -2,11 +2,39 @@
 
 import Link from "next/link";
 import { Activity, ArrowUpRight, Info, RefreshCw } from "lucide-react";
-import { analyzeLiveBrief } from "./live-brief-data";
+import { analyzeLiveBrief, metricsForDesk, type BriefMetric } from "./live-brief-data";
 import type { LiveBriefSnapshot } from "./live-brief-session";
+import type { OfficeId } from "./offices";
 import styles from "./hq.module.css";
 
 export type LiveBriefProps = { snapshot: LiveBriefSnapshot; onRefresh: () => void };
+
+function MetricGrid({ metrics }: { metrics: readonly BriefMetric[] }) {
+  return (
+    <div className={styles.liveBriefMetrics}>
+      {metrics.map((metric) => (
+        <Link key={metric.id} href={metric.href} className={styles.liveBriefMetric}>
+          <span>{metric.label}</span>
+          <strong>{metric.count === null ? "Unavailable" : metric.count.toLocaleString()}</strong>
+          <small>{metric.source} <ArrowUpRight size={14} aria-hidden="true" /></small>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function DeskLiveCounts({ office, snapshot }: { office: OfficeId; snapshot: LiveBriefSnapshot }) {
+  if (snapshot.status !== "ready") return null;
+  const metrics = metricsForDesk(office, snapshot.metrics);
+  if (!metrics.length) return null;
+  return (
+    <div className={styles.officeBody}>
+      <h3 className={styles.deskHeading}>Live dashboard counts</h3>
+      <p className={styles.deskHint}>Checked <time dateTime={snapshot.checkedAt.toISOString()}>{snapshot.checkedAt.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time></p>
+      <MetricGrid metrics={metrics} />
+    </div>
+  );
+}
 
 export function LiveAnalysis({ live, onBrief }: { live: LiveBriefProps | null; onBrief: () => void }) {
   return (
@@ -14,7 +42,7 @@ export function LiveAnalysis({ live, onBrief }: { live: LiveBriefProps | null; o
       <div className={styles.activityHeader}>
         <div>
           <h1 id="hq-analysis-heading" tabIndex={-1}><Activity size={22} /> Live analysis</h1>
-          <p>Check what needs follow-up. The CEO brief uses this same live snapshot.</p>
+          <p>Check what needs follow-up. The CEO brief and relevant desks use this same snapshot.</p>
         </div>
         {live && <button type="button" className={styles.secondaryButton} onClick={onBrief}>Open CEO brief <ArrowUpRight size={15} /></button>}
       </div>
@@ -60,20 +88,10 @@ export function LiveBrief({ snapshot, onRefresh, inCeoBrief = false }: LiveBrief
           {analysis.unavailable.length > 0 && <p className={styles.liveUnavailable}>Some counts couldn’t be checked. See the unavailable entries below.</p>}
         </div>
       )}
-      {snapshot.status === "ready" && (
-        <div className={styles.liveBriefMetrics}>
-          {snapshot.metrics.map((metric) => (
-            <Link key={metric.label} href={metric.href} className={styles.liveBriefMetric}>
-              <span>{metric.label}</span>
-              <strong>{metric.count === null ? "Unavailable" : metric.count.toLocaleString()}</strong>
-              <small>{metric.source} <ArrowUpRight size={14} aria-hidden="true" /></small>
-            </Link>
-          ))}
-        </div>
-      )}
+      {snapshot.status === "ready" && <MetricGrid metrics={snapshot.metrics} />}
       <p className={styles.liveBriefNotice}>
         <Info size={16} aria-hidden="true" />
-        <span><strong>For further clarification:</strong> Open the source dashboard for individual records and next steps, or start with <Link href="/admin">Admin Overview</Link>. {inCeoBrief ? "The simulation brief below is separate." : "This summary uses rules applied to live counts, not AI or simulation data."}</span>
+        <span><strong>For further clarification:</strong> Open the source dashboard for individual records and next steps, or start with <Link href="/admin">Admin Overview</Link>. This summary applies rules to live counts; it isn’t AI-generated.</span>
       </p>
     </section>
   );

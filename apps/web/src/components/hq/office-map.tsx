@@ -257,12 +257,6 @@ function FloorArt({ rooms, slots, selected, routes, markerId, floor }: { rooms: 
           {office.id !== "chair" && <g transform="translate(-16 -46)">
             <AvatarArt skin={character.skin} hair={character.hair} color={office.color} variant={character.variant} />
           </g>}
-          {office.status === "Needs attention" && (
-            <g transform="translate(16 -50)">
-              <path d="M0-9L7 0L0 9L-7 0Z" fill="#f5c451" />
-              <path d="M0-3.2V1.2M0 3.4V3.9" stroke="#1a1204" strokeWidth="1.35" strokeLinecap="round" />
-            </g>
-          )}
         </g>
       ),
     });
@@ -379,7 +373,7 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onT
                 style={props}
                 className={styles.mapRoom}
                 aria-pressed={office.id === selected.officeId}
-                aria-label={`Visit ${office.room} — ${office.status}`}
+                aria-label={`Visit ${office.room}`}
                 onClick={() => office.id === selected.officeId ? onTalk() : onSelect(office.id)}
               >
                 <span>{office.mapLabel}</span>
@@ -389,7 +383,6 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onT
         </div>
       </div>
       <div className={styles.stageBottom}>
-        <div className={styles.legend}><span><i /> On track</span><span><i /> Needs attention</span></div>
         <div className={styles.zoomGroup}>
           <button type="button" onClick={() => setZoom(Math.max(1, zoom - 0.25))} disabled={zoom === 1} aria-label="Zoom out"><Minus size={16} /></button>
           <button type="button" onClick={() => setZoom(Math.min(1.75, zoom + 0.25))} disabled={zoom === 1.75} aria-label="Zoom in"><Plus size={16} /></button>

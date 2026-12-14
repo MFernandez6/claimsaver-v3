@@ -24,15 +24,16 @@ export function DocumentUploadModal({
   if (!open) return null;
 
   function resetAndClose() {
+    if (busy) return;
     setFile(null);
     setCategory("other");
     setError(null);
-    setBusy(false);
     onClose();
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     if (!file) {
       setError(t("dashboard.uploadModal.fileRequired"));
       return;
@@ -58,11 +59,11 @@ export function DocumentUploadModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="vault-upload-title">
-      <button type="button" className="absolute inset-0 bg-slate-900/50" aria-label={t("common.close")} onClick={resetAndClose} />
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center" role="dialog" aria-modal="true" aria-labelledby="vault-upload-title">
+      <button type="button" className="absolute inset-0 bg-slate-900/50" aria-label={t("common.close")} onClick={resetAndClose} disabled={busy} tabIndex={-1} />
       <form
         onSubmit={(e) => void onSubmit(e)}
-        className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        className="relative z-10 max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
       >
         <h2 id="vault-upload-title" className="text-lg font-semibold text-slate-900 dark:text-white">
           {t("dashboard.uploadModal.title")}
@@ -71,8 +72,9 @@ export function DocumentUploadModal({
         <label className="mt-4 block text-sm font-medium text-slate-700 dark:text-slate-200">
           {t("dashboard.uploadModal.categoryLabel")}
           <select
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-950"
+            className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm dark:border-slate-600 dark:bg-slate-950"
             value={category}
+            disabled={busy}
             onChange={(e) => setCategory(e.target.value as DocumentType)}
           >
             {DOCUMENT_TYPES.map((type) => (
@@ -87,19 +89,20 @@ export function DocumentUploadModal({
           <input
             type="file"
             accept="image/*,.pdf,.heic,.jpg,.jpeg,.png,.doc,.docx,.webp"
-            className="mt-1 block w-full text-sm"
+            className="mt-1 block w-full text-base sm:text-sm"
+            disabled={busy}
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
               setError(null);
             }}
           />
         </label>
-        {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-sm text-red-600">{error}</p> : null}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={resetAndClose} disabled={busy}>
+          <Button type="button" variant="outline" className="min-h-11" onClick={resetAndClose} disabled={busy}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" disabled={busy} className="bg-gradient-to-r from-emerald-600 to-teal-800">
+          <Button type="submit" disabled={busy} className="min-h-11 bg-gradient-to-r from-emerald-600 to-teal-800">
             {busy ? t("dashboard.uploading") : t("dashboard.uploadModal.submit")}
           </Button>
         </div>

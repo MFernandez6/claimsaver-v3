@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { webApi } from "@/lib/api/client";
+import { adminNextPath } from "@/lib/auth/next-path";
 
 type Challenge = { phone: string; sms: boolean; email: boolean };
 
@@ -12,6 +13,7 @@ export function AdminMfaForm() {
   const router = useRouter();
   const params = useSearchParams();
   const reason = params.get("reason");
+  const nextPath = adminNextPath(params.get("next"));
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function AdminMfaForm() {
     setBusy(true);
     try {
       await webApi.post("/api/v1/admin/mfa/verify", { code: code.trim() });
-      router.replace("/admin");
+      router.replace(nextPath);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not verify code");

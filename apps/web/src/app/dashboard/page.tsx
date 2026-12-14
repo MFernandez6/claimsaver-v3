@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { Upload } from "lucide-react";
 import {
   type CalendarEvent,
   type ClaimSummary,
@@ -63,11 +64,14 @@ export default function DashboardPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [paywall, setPaywall] = useState(false);
   const [tab, setTab] = useState<Tab>("claims");
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
   const [docs, setDocs] = useState<DocumentRow[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const dismissUploadNotice = useCallback(() => setUploadNotice(null), []);
 
   const refresh = useCallback(async () => {
     try {
@@ -192,6 +196,22 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
       <SupportAccessBanner />
+      {me?.hasPlatformAccess && (
+        <div className="mb-4">
+          <Button type="button" className="min-h-12 w-full gap-2 bg-gradient-to-r from-emerald-600 to-teal-800 sm:w-auto" onClick={() => setUploadOpen(true)}>
+            <Upload size={18} aria-hidden="true" /> {t("dashboard.uploadFile")}
+          </Button>
+          <DocumentUploadModal
+            open={uploadOpen}
+            onClose={() => setUploadOpen(false)}
+            onUploaded={(name) => {
+              setUploadNotice(t("dashboard.uploadSuccess", { name }));
+              void refresh();
+            }}
+          />
+          <FlashNotice message={uploadNotice} onDismiss={dismissUploadNotice} />
+        </div>
+      )}
       <OnboardingBanner
         name={welcomeName}
         currentStep={primary?.worksheetStep ?? 1}
@@ -264,7 +284,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {tab === "docs" && <DocsPanel docs={docs} onChange={refresh} />}
+      {tab === "docs" && <DocsPanel docs={docs} onChange={refresh} onUpload={me?.hasPlatformAccess ? () => setUploadOpen(true) : undefined} />}
       {tab === "calendar" && (
         <div className="mt-6 space-y-6">
           <PipDeadlineChain
@@ -404,26 +424,17 @@ function ClaimRecordCard({
   );
 }
 
-function DocsPanel({ docs, onChange }: { docs: DocumentRow[]; onChange: () => void }) {
+function DocsPanel({ docs, onChange, onUpload }: { docs: DocumentRow[]; onChange: () => void; onUpload?: () => void }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   return (
     <div className="mt-6 space-y-4">
-      <Button type="button" variant="outline" onClick={() => { setOpen(true); }}>
-        {t("dashboard.uploadFile")}
-      </Button>
-      <DocumentUploadModal
-        open={open}
-        onClose={() => setOpen(false)}
-        onUploaded={(name) => {
-          setNotice(t("dashboard.uploadSuccess", { name }));
-          onChange();
-        }}
-      />
+      {onUpload && (
+        <Button type="button" variant="outline" className="min-h-11 w-full gap-2 sm:w-auto" onClick={onUpload}>
+          <Upload size={17} aria-hidden="true" /> {t("dashboard.uploadFile")}
+        </Button>
+      )}
       <p className="text-xs text-slate-500">{t("dashboard.docsHint")}</p>
-      {notice ? <p className="text-sm text-teal-800">{notice}</p> : null}
       {docs.map((d) => (
         <Card key={d.id}>
           <CardContent className="flex items-center justify-between gap-3 pt-6">
@@ -455,7 +466,6 @@ function DocsPanel({ docs, onChange }: { docs: DocumentRow[]; onChange: () => vo
           </CardContent>
         </Card>
       ))}
-      <FlashNotice message={notice} onDismiss={() => setNotice(null)} />
     </div>
   );
 }

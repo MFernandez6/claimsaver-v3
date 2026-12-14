@@ -25,3 +25,15 @@ test("document Open is a same-origin link Safari will not popup-block", () => {
   assert.doesNotMatch(page, /window\.open\(url/);
   assert.doesNotMatch(page, /location\.assign\(url\)/);
 });
+
+test("the dashboard surfaces upload before the overview without bypassing access gates", () => {
+  const cta = page.indexOf('t("dashboard.uploadFile")');
+  for (const guard of ["if (!isLoaded || !isSignedIn)", "<LegalReaccept", "if (paywall)"]) {
+    const index = page.indexOf(guard);
+    assert.ok(index >= 0 && index < cta);
+  }
+  assert.ok(cta < page.indexOf("<DashboardOverviewPanels"));
+  assert.match(page, /me\?\.hasPlatformAccess && \([\s\S]*?setUploadOpen\(true\)[\s\S]*?<DocumentUploadModal/);
+  assert.equal(page.match(/<DocumentUploadModal\b/g)?.length, 1);
+  assert.match(page, /<DocsPanel[^>]+onUpload=\{me\?\.hasPlatformAccess \? \(\) => setUploadOpen\(true\) : undefined\}/);
+});

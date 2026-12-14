@@ -9,20 +9,19 @@ test("elevator floors are listed in ascending order, starting with Website Opera
   assert.deepEqual(FLOORS.map(({ number, id }) => `${number}:${id}`), ["1:website", "2:customer", "3:technology", "4:executive"]);
 });
 
-test("each office is distinct and has a briefing and a reachable handoff", () => {
+test("the fictional cast and offices remain distinct, without seeded work or status", () => {
   assert.equal(new Set(OFFICES.map((office) => office.id)).size, OFFICES.length);
   assert.equal(new Set(PEOPLE.map((person) => person.name)).size, PEOPLE.length);
   assert.equal(new Set(PEOPLE.map((person) => person.id)).size, PEOPLE.length);
   assert.equal(OFFICES.length, 21);
   for (const floor of FLOORS) assert.ok(OFFICES.some((office) => office.floor === floor.id));
   for (const office of OFFICES) {
-    assert.notEqual(office.id, office.next);
-    assert.ok(OFFICE_BY_ID[office.next]);
-    assert.ok(officeReply(office.id, "handoff").includes(OFFICE_BY_ID[office.next].room));
-    if (office.id !== "ceo") assert.equal(officeReply(office.id, "update"), office.briefing);
-    assert.ok(officeReply(office.id, "priority").includes(office.priority));
-    assert.ok(officeReply(office.id, "blockers").includes(office.blocker));
+    for (const field of ["status", "metric", "briefing", "priority", "blocker", "handoff"]) {
+      assert.equal(field in office, false);
+    }
   }
+  assert.ok(PEOPLE.every((person) => !("work" in person)));
+  assert.deepEqual(chairmanSnapshot([]), { inFlight: [], briefed: [] });
 });
 
 test("the chairman has one CEO and every department has an intact reporting chain", () => {
@@ -36,7 +35,6 @@ test("the chairman has one CEO and every department has an intact reporting chai
     assert.deepEqual(chain.map((id) => PERSON_BY_ID[id].level), ["Chairman", "CEO", "Executive", "Director", "Supervisor", "Employee"]);
     assert.ok(chain.slice(2).every((id) => PERSON_BY_ID[id].officeId === office.id));
   }
-  assert.match(officeReply("finance-employee", "priority"), /match up the receipts.*Angela/);
   assert.match(officeReply("finance-employee", "handoff"), /I report to Angela Martin/);
 });
 
@@ -50,7 +48,6 @@ test("Website Operations has staffed offices for real routes and participates in
   assert.equal(OFFICE_BY_ID["clinic-demo"].pages?.find((page) => page.path === "/demo")?.access, "Public");
   for (const office of offices) {
     const pages = office.pages ?? [];
-    assert.equal(office.metric.value, String(pages.length));
     for (const { path } of pages) {
       assert.equal(findPeople(path)[0]?.officeId, office.id);
     }
@@ -89,7 +86,6 @@ test("employee instructions delegate down, report back in reverse, and land in t
   }
   assert.equal(task.phase, "briefed");
   assert.equal(chairmanSnapshot([task]).briefed[0]?.outcome, "All demo receipts matched.");
-  assert.match(officeReply("ceo", "update", [task]), /0 open tasks and 1 result in your brief/);
   task = advanceRequest(task);
   assert.equal(task.step, 0);
   assert.equal(task.phase, "delegating");
@@ -111,7 +107,16 @@ test("typed questions match the advertised topics without pretending to answer u
   assert.equal(inferTopic("Where are the partner dependencies?"), "handoff");
   assert.equal(inferTopic("How is it going with the pilot?"), "update");
   assert.equal(inferTopic("Change someone’s worksheet"), null);
-  assert.match(officeReply("product", null), /give you an update.*choose Assign a task/);
+  assert.match(officeReply("product", null), /navigate the HQ reporting lines and website directory/);
+});
+
+test("operational questions point to the live snapshot instead of making up department reports", () => {
+  for (const person of ["ceo", "support", "support-employee", "legal", "admin-console"] as const) {
+    for (const topic of ["update", "priority", "blockers"] as const) {
+      assert.equal(officeReply(person, topic), "Open Live analysis or the CEO brief for the latest dashboard counts and follow-ups. This desk chat doesn’t generate operational reports.");
+      assert.match(officeReply(person, topic, true), /preview doesn’t load operational data/);
+    }
+  }
 });
 
 test("request copy is trimmed and capped even if submitted outside the input", () => {

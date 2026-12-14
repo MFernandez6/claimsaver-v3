@@ -4,19 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import {
-  Activity, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight, CircleCheck,
+  Activity, ArrowLeft, ArrowRight, ArrowUpRight, CircleCheck,
   CircleHelp, ClipboardList, Flag, Layers3, LayoutGrid, MapPin, MessageCircle, Network, Search, Send, X,
 } from "lucide-react";
 import { webApi } from "@/lib/api/client";
 import { ActivityBoard, ChairmanBrief, OfficePortrait, OrgChart, TaskCard, VisitPerson, type TaskActions } from "./boardroom";
-import { LiveAnalysis } from "./live-brief";
+import { DeskLiveCounts, LiveAnalysis } from "./live-brief";
 import { loadLiveBrief } from "./live-brief-data";
-import { createLiveBriefSession } from "./live-brief-session";
+import { createLiveBriefSession, type LiveBriefSnapshot } from "./live-brief-session";
 import { OfficeMap } from "./office-map";
 import { WebsiteDeskPages, WebsiteDirectory } from "./website-directory";
 import {
   advanceRequest, chairmanSnapshot, createRequest, DEPARTMENTS, directReports, findPeople, FLOORS, inferTopic, OFFICE_BY_ID, OFFICES,
-  officeReply, PEOPLE, PERSON_BY_ID, personalFocus, PROMPTS, reportingChain, requestText, REQUEST_LIMIT, WEBSITE_PROMPT,
+  officeReply, PEOPLE, PERSON_BY_ID, PROMPTS, reportingChain, requestText, REQUEST_LIMIT, WEBSITE_PROMPT,
   type BriefingTopic, type FloorId, type HQRequest, type PersonId,
 } from "./offices";
 import styles from "./hq.module.css";
@@ -31,10 +31,11 @@ const VIEW_HEADINGS: Record<View, string> = {
   map: "hq-map-heading", org: "hq-org-heading", brief: "hq-brief-heading", analysis: "hq-analysis-heading", activity: "hq-activity-heading",
 };
 
-function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity, onBrief, onOrg, headingRef, initialMode, tab, setTab, actions }: {
+function OfficeDesk({ selected, messages, requests, liveSnapshot, onSelect, onSend, onActivity, onBrief, onOrg, headingRef, initialMode, tab, setTab, actions }: {
   selected: PersonId;
   messages: Message[];
   requests: HQRequest[];
+  liveSnapshot: LiveBriefSnapshot | null;
   onSelect: (id: PersonId) => void;
   onSend: (text: string, mode: Mode, assignee: Assignee, topic?: BriefingTopic) => void;
   onActivity: () => void;
@@ -86,9 +87,9 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
       </div>
       <div className={styles.officeMeta}>
         <span className={styles.roomChip}><MapPin size={13} /> {office.room}</span>
-        {selected !== "chair" && <span className={styles.status} data-watch={office.status === "Needs attention"}><i /> {office.status}</span>}
       </div>
       {office.pages && <WebsiteDeskPages pages={office.pages} />}
+      {liveSnapshot && <DeskLiveCounts office={office.id} snapshot={liveSnapshot} />}
       <div className={styles.deskTabs} role="group" aria-label="Desk views">
         <button type="button" aria-pressed={tab === "conversation"} onClick={() => setTab("conversation")}><MessageCircle size={16} /> {selected === "chair" ? "My office" : "Chat"}</button>
         <button type="button" aria-pressed={tab === "people"} onClick={() => setTab("people")}><Network size={16} /> Team</button>
@@ -108,11 +109,6 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
           {reports.length <= 1 && reports.map((report) => <VisitPerson key={report.id} id={report.id} onVisit={onSelect} prefix="Direct report" />)}
           {reports.length > 1 && <button className={styles.briefLink} type="button" onClick={onOrg}><Network size={16} /> See Michael’s direct reports <ArrowUpRight size={15} /></button>}
         </div>
-        {selected !== "chair" && <button type="button" className={styles.handoff} onClick={() => onSelect(office.next)}>
-          <span className={styles.handoffIcon}><ArrowDownRight size={17} /></span>
-          <span><small>Working with</small><strong>{OFFICE_BY_ID[office.next].room}</strong></span>
-          <ChevronRight className={styles.handoffArrow} size={16} />
-        </button>}
       </div>}
       {tab === "tasks" && <div className={styles.officeBody} aria-label="Tasks at this desk">
         {requests.length ? <>
@@ -124,23 +120,19 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
       {tab === "conversation" && <>
       <div className={styles.officeBody}>
         {(selected === "ceo" || selected === "chair") && <button className={styles.briefLink} type="button" onClick={onBrief}><Flag size={16} /> Read the CEO brief <ArrowUpRight size={15} /></button>}
-        <div className={styles.conversation} ref={history} role="log" aria-label={`${person.name} conversation`}>
-          <div className={styles.chatLine}>
-            <div className={styles.bubble}><strong>{selected === "chair" ? "Your desk" : "Today"}</strong><p>{selected === office.id ? office.briefing : personalFocus(person)}</p></div>
-          </div>
+        {messages.length > 0 && <div className={styles.conversation} ref={history} role="log" aria-label={`${person.name} conversation`}>
           {messages.map((message) => (
             <div key={message.id} className={styles.chatLine} data-user={message.speaker === "user"}>
               {message.speaker === "office" && <OfficePortrait personId={selected} small />}
               <div className={styles.bubble}><strong>{message.speaker === "user" ? "You" : person.name.split(" ")[0]}</strong><p>{message.text}</p></div>
             </div>
           ))}
-        </div>
+        </div>}
         {selected !== "chair" && <div className={styles.prompts} aria-label="Suggested questions">
           {prompts.map(({ label, topic }) => (
             <button type="button" key={topic} onClick={() => onSend(label, "ask", assignee, topic)}>{label}</button>
           ))}
         </div>}
-        <div className={styles.metric}><Activity size={17} /><div><strong>{office.metric.value}</strong><span>{office.metric.label}</span></div></div>
         {selected === "chair" && <VisitPerson id="ceo" onVisit={onSelect} prefix="Your direct report" />}
       </div>
       {selected !== "chair" && <form className={styles.compose} onSubmit={submit}>
@@ -174,7 +166,9 @@ function OfficeDesk({ selected, messages, requests, onSelect, onSend, onActivity
           />
           <button type="submit" disabled={!draft.trim()} aria-label={mode === "ask" ? "Send question" : "Send task to Michael"}><Send size={18} /></button>
         </div>
-        {mode === "assign" && <p className={styles.composeNote}>Michael gets every task first, then passes it down to the right person.</p>}
+        <p className={styles.composeNote}>{mode === "assign"
+          ? "Session only. Tasks are passed along manually and don’t notify staff."
+          : "Desk chat helps with navigation. For real operating data, open Live analysis."}</p>
       </form>}
       </>}
     </aside>
@@ -236,8 +230,8 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
   const sequence = useRef(0);
   const taskSequence = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  const markerId = `hq-handoff${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const { attention, inFlight } = chairmanSnapshot(requests);
+  const markerId = `hq-reporting${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const { inFlight } = chairmanSnapshot(requests);
   const person = PERSON_BY_ID[selected];
   const floor = FLOORS.find((item) => item.id === OFFICE_BY_ID[person.officeId].floor)!;
   const floorOffices = OFFICES.filter((office) => office.floor === floor.id);
@@ -289,12 +283,12 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
     if (mode === "assign") {
       const task = createRequest(String(++taskSequence.current), text, assignee);
       setRequests((current) => [task, ...current]);
-      setNotice({ text: assignee === "ceo" ? "Michael has your task." : `Michael has your task for ${PERSON_BY_ID[assignee].name}.`, link: "tasks" });
+      setNotice({ text: `Session task added for ${PERSON_BY_ID[assignee].name}.`, link: "tasks" });
       visit("ceo", "panel", "tasks");
       return;
     }
     const id = String(++sequence.current);
-    const reply = officeReply(selected, topic ?? inferTopic(text), requests);
+    const reply = officeReply(selected, topic ?? inferTopic(text), preview);
     setThreads((current) => ({
       ...current,
       [selected]: [...(current[selected] ?? []), { id: `${id}-ask`, speaker: "user", text }, { id: `${id}-reply`, speaker: "office", text: reply }],
@@ -310,7 +304,7 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
       return drafts;
     });
     if (next.phase === "briefed") {
-      setNotice({ text: "Michael added the result to your brief.", link: "brief" });
+      setNotice({ text: "Session task added to your brief.", link: "brief" });
       if (follow) focusDesk();
     } else {
       const holder = next.route[next.step];
@@ -345,7 +339,7 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
           </nav>
           <div className={styles.headerRight}>
             {!preview && <Link className={styles.adminLink} href="/admin"><ArrowLeft size={14} /> Admin</Link>}
-            <span className={styles.demoBadge}><i /> Simulation</span>
+            <span className={styles.demoBadge}><i /> Fictional staff</span>
           </div>
         </div>
       </header>
@@ -354,12 +348,11 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
           <div>
             <div className={styles.heroEyebrow}>{PERSON_BY_ID.chair.name} · Chairman</div>
             <h1 id="hq-map-heading" tabIndex={-1}>Welcome to HQ</h1>
-            <p>Walk the floor, talk to your team, or ask Michael what needs your attention.</p>
+            <p>{preview ? "Explore the fictional offices. Live business data is available only in staff HQ." : "Explore the fictional offices. For real business updates, open Live analysis or the CEO brief."}</p>
           </div>
-          <div className={styles.heroStats} aria-label="Simulation snapshot">
-            <div><strong>{DEPARTMENTS.length}</strong><span>Departments</span></div>
-            <button type="button" onClick={() => showView("brief")}><strong>{attention.length}</strong><span>Need attention</span></button>
-            <button type="button" onClick={() => showView("activity")}><strong>{inFlight.length}</strong><span>Open tasks</span></button>
+          <div className={styles.heroStats} aria-label="HQ directory and session tasks">
+            <div><strong>{DEPARTMENTS.length}</strong><span>HQ departments</span></div>
+            <button type="button" onClick={() => showView("activity")}><strong>{inFlight.length}</strong><span>Open session tasks</span></button>
           </div>
         </div>}
         <div className={styles.srOnly} role="status">{announcement}</div>
@@ -390,7 +383,7 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
               <div className={styles.directory} role="group" aria-label="Office directory">
                 {floorOffices.map((office) => (
                   <button type="button" key={office.id} onClick={() => visit(office.id, "map")} aria-pressed={office.id === person.officeId} style={{ "--room": office.color } as CSSProperties}>
-                    <i /><span>{office.room}</span>{office.status === "Needs attention" && <span className={styles.srOnly}> — Needs attention</span>}
+                    <i /><span>{office.room}</span>
                   </button>
                 ))}
               </div>
@@ -405,13 +398,13 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
                 </div>
               </div>
             </section>
-            <OfficeDesk key={`${selected}-${deskMode}`} selected={selected} initialMode={deskMode} messages={threads[selected] ?? []} requests={tasksHere} onSelect={(id) => visit(id, "panel")} onSend={send} onActivity={() => showView("activity")} onBrief={() => showView("brief")} onOrg={() => showView("org")} headingRef={heading} tab={deskTab} setTab={setDeskTab} actions={actions} />
+            <OfficeDesk key={`${selected}-${deskMode}`} selected={selected} initialMode={deskMode} messages={threads[selected] ?? []} requests={tasksHere} liveSnapshot={live?.snapshot ?? null} onSelect={(id) => visit(id, "panel")} onSend={send} onActivity={() => showView("activity")} onBrief={() => showView("brief")} onOrg={() => showView("org")} headingRef={heading} tab={deskTab} setTab={setDeskTab} actions={actions} />
           </div>
         ) : view === "org" ? <OrgChart onVisit={(id) => visit(id, "panel")} />
           : view === "brief" ? <ChairmanBrief requests={requests} live={live} onVisit={(id) => visit(id, "panel")} onAssign={openAssignment} onActivity={() => showView("activity")} />
           : view === "analysis" ? <LiveAnalysis live={live} onBrief={() => showView("brief")} />
           : <ActivityBoard requests={requests} actions={actions} onVisit={(id) => visit(id, "panel")} onDesk={(id) => visit(id, "panel", "tasks")} onAssign={openAssignment} onBrief={() => showView("brief")} />}
-        <p className={styles.footer}><CircleHelp size={16} /> An unofficial Office-themed simulation. Tasks and chats reset when you leave HQ.</p>
+        <p className={styles.footer}><CircleHelp size={16} /> The HQ staff are fictional. Live counts come from the admin dashboards. Your tasks and chats reset when you leave HQ.</p>
       </div>
     </div>
   );
