@@ -375,9 +375,24 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
                 {FLOORS.map((item) => <button key={item.id} type="button" aria-pressed={item.id === floor.id} onClick={() => selectFloor(item.id)}><b>{item.number}</b>{item.label}</button>)}
               </div>
               {floor.id === "website" && <WebsiteDirectory offices={floorOffices} onVisit={(id) => visit(id, "panel")} />}
-              <OfficeMap floor={floor.id} floorNumber={floor.number} offices={floorOffices} selected={person} onSelect={(id) => visit(id, "map")} onTalk={focusDesk} routes={routes} onToggleRoutes={() => setRoutes((current) => !current)} zoom={zoom} setZoom={setZoom} markerId={markerId} />
+              <OfficeMap
+                floor={floor.id}
+                floorNumber={floor.number}
+                offices={floorOffices}
+                selected={person}
+                onSelectFloor={selectFloor}
+                onSelect={(id) => visit(id, "map")}
+                onTalk={focusDesk}
+                onWalkUp={() => { if (!preview) void liveSession.refresh("if-idle"); }}
+                snapshot={live?.snapshot ?? null}
+                routes={routes}
+                onToggleRoutes={() => setRoutes((current) => !current)}
+                zoom={zoom}
+                setZoom={setZoom}
+                markerId={markerId}
+              />
               <div className={styles.walkBar}>
-                <div><p><MapPin size={15} /> {OFFICE_BY_ID[person.officeId].room}</p><small>Select an office or use the arrow keys to walk.</small></div>
+                <div><p><MapPin size={15} /> {OFFICE_BY_ID[person.officeId].room}</p><small>Tap a character or use the arrow keys to walk over for a quick visit.</small></div>
                 <button className={styles.secondaryButton} type="button" onClick={focusDesk}>{selected === "chair" ? "Open my desk" : `Open ${person.name.split(" ")[0]}’s desk`} <ArrowRight size={16} /></button>
               </div>
               <div className={styles.directory} role="group" aria-label="Office directory">

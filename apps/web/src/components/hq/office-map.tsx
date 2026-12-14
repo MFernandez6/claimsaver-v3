@@ -1,9 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Maximize, Minus, Plus, Route } from "lucide-react";
-import { PERSON_BY_ID, type FloorId, type Furniture, type Office, type OfficeId, type Person } from "./offices";
-import { directionalNeighbor, doorstep, ELEVATOR, floorPlan, hallwayPath, roomPosition, roomX, type Direction, type MapPoint, type RoomBounds as Bounds } from "./map-navigation";
+import Image from "next/image";
+import Link from "next/link";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { ArrowRight, ArrowUpRight, Layers3, Maximize, Minimize, Minus, Plus, RotateCcw, Route, X } from "lucide-react";
+import { FLOORS, PERSON_BY_ID, type FloorId, type Furniture, type Office, type OfficeId, type Person, type PersonId } from "./offices";
+import { directionalNeighbor, ELEVATOR, floorPlan, hallwayPath, nearestAvatarHit, pointAlongRoute, roomPosition, roomX, visitPosition, type Direction, type MapPoint, type RoomBounds as Bounds } from "./map-navigation";
+import { metricsForDesk } from "./live-brief-data";
+import type { LiveBriefSnapshot } from "./live-brief-session";
+import { useMapFullscreen } from "./use-map-fullscreen";
 import styles from "./hq.module.css";
 
 type Point = [number, number, number?];
@@ -165,7 +170,11 @@ function offsetBounds([x, y, x1, y1]: Bounds, n: number): Bounds {
   return [x + n, y + n, x1 - n, y1 - n];
 }
 
-function WalkingChairman({ at: [x, y] }: { at: MapPoint }) {
+function WalkingChairman({ at: [x, y], office, onArrival }: {
+  at: MapPoint;
+  office: OfficeId;
+  onArrival: (office: OfficeId | null) => void;
+}) {
   const avatar = useRef<SVGGElement>(null);
   const last = useRef<MapPoint>(ELEVATOR);
   const [px, py] = project(x, y);
@@ -173,22 +182,35 @@ function WalkingChairman({ at: [x, y] }: { at: MapPoint }) {
   const translate = ([tx, ty]: MapPoint) => `translate(${tx}px, ${ty}px)`;
 
   useLayoutEffect(() => {
-    const from = last.current;
-    last.current = [x, y];
-    if (!avatar.current?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const points = hallwayPath(from, [x, y]).map((point) => project(...point));
-    if (points.length < 2) return;
+    const points = last.current[0] === x && last.current[1] === y ? [[x, y] as MapPoint] : hallwayPath(last.current, [x, y]);
+    if (points.length < 2 || !avatar.current?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      last.current = [x, y];
+      onArrival(office);
+      return;
+    }
     let distance = 0;
-    const frames = points.map((point, index) => {
-      if (index) distance += Math.hypot(point[0] - points[index - 1][0], point[1] - points[index - 1][1]);
-      return { transform: translate(point), distance };
-    });
+    const projected = points.map((point) => project(...point));
+    const frames = projected.map((point, index) => {
+      if (index) distance += Math.hypot(point[0] - projected[index - 1][0], point[1] - projected[index - 1][1]);
+      return { at: points[index], transform: translate(point), distance };
+    }).map((frame, _, all) => ({ ...frame, offset: frame.distance / all[all.length - 1].distance }));
+    onArrival(null);
     const animation = avatar.current.animate(
-      frames.map((frame) => ({ transform: frame.transform, offset: frame.distance / distance })),
+      frames.map(({ transform, offset }) => ({ transform, offset })),
       { duration: Math.min(1150, Math.max(300, distance * 3)), easing: "ease-in-out" },
     );
-    return () => animation.cancel();
-  }, [x, y]);
+    animation.onfinish = () => {
+      last.current = [x, y];
+      onArrival(office);
+    };
+    return () => {
+      const progress = animation.effect?.getComputedTiming().progress;
+      if (animation.playState === "finished") last.current = [x, y];
+      else if (progress != null) last.current = pointAlongRoute(frames, progress);
+      animation.onfinish = null;
+      animation.cancel();
+    };
+  }, [x, y, office, onArrival]);
 
   return (
     <g ref={avatar} style={{ transform: translate([px, py]), pointerEvents: "none" }} data-hq-player>
@@ -214,7 +236,10 @@ function wallPanels(x: number, y: number, color: string) {
 
 type MapRoom = { office: Office; bounds: Bounds };
 
-function FloorArt({ rooms, slots, selected, routes, markerId, floor }: { rooms: MapRoom[]; slots: Bounds[]; selected: Person; routes: boolean; markerId: string; floor: FloorId }) {
+function FloorArt({ rooms, slots, selected, routes, markerId, floor, onArrival }: {
+  rooms: MapRoom[]; slots: Bounds[]; selected: Person; routes: boolean; markerId: string; floor: FloorId;
+  onArrival: (office: OfficeId | null) => void;
+}) {
   const activeRoom = rooms.find(({ office }) => office.id === selected.officeId);
   const officeManager = activeRoom && PERSON_BY_ID[activeRoom.office.id].reportsTo;
   const destination = officeManager && rooms.find(({ office }) => office.id === PERSON_BY_ID[officeManager].officeId);
@@ -315,20 +340,67 @@ function FloorArt({ rooms, slots, selected, routes, markerId, floor }: { rooms: 
       {pieces.sort((a, b) => a.depth - b.depth).map(({ art }, i) => <g key={i}>{art}</g>)}
       <Plant x={0.19} y={4.56} small />
       <Plant x={9.84} y={5.48} small />
-      {activeRoom && <WalkingChairman key={floor} at={doorstep(activeRoom.bounds)} />}
+      {activeRoom && <WalkingChairman key={floor} at={visitPosition(activeRoom.bounds)} office={activeRoom.office.id} onArrival={onArrival} />}
     </svg>
   );
 }
 
 const DIRECTIONS: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
-export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onTalk, routes, onToggleRoutes, zoom, setZoom, markerId }: {
+function QuickVisit({ person, office, snapshot, immersive, onClose, onDesk }: {
+  person: Person;
+  office: Office;
+  snapshot: LiveBriefSnapshot | null;
+  immersive: boolean;
+  onClose: () => void;
+  onDesk: () => void;
+}) {
+  const heading = useId();
+  const card = useRef<HTMLElement>(null);
+  const metrics = snapshot?.status === "ready" ? metricsForDesk(office.id, snapshot.metrics).slice(0, 2) : [];
+  const manager = person.reportsTo ? PERSON_BY_ID[person.reportsTo].name : null;
+  const page = office.pages?.[0];
+  useLayoutEffect(() => {
+    if (!immersive && window.matchMedia("(max-width: 700px), (pointer: coarse)").matches) {
+      card.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [immersive, person.id]);
+  return (
+    <section ref={card} className={styles.quickVisit} aria-labelledby={heading} style={{ "--room": office.color } as CSSProperties}>
+      <div className={styles.quickVisitTop}>
+        <svg viewBox="0 0 32 34" className={styles.quickPortrait} aria-hidden="true">
+          <AvatarArt skin={person.skin} hair={person.hair} color={office.color} variant={person.variant} portrait />
+        </svg>
+        <div>
+          <h3 id={heading}>{person.name}</h3>
+          <p>{person.title}{manager ? ` · Reports to ${manager}` : ""}</p>
+        </div>
+        <button type="button" className={styles.quickClose} onClick={onClose} aria-label="Close quick visit"><X size={18} /></button>
+      </div>
+      {snapshot?.status === "ready" && metrics.length > 0 && (
+        <div className={styles.quickLive}>
+          <p>Dashboard counts · <time dateTime={snapshot.checkedAt.toISOString()}>{snapshot.checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></p>
+          <ul>{metrics.map(({ id, label, count, href }) => <li key={id}><Link href={href}><span>{label}</span><strong>{count === null ? "Unavailable" : count.toLocaleString()}</strong></Link></li>)}</ul>
+        </div>
+      )}
+      <div className={styles.quickLinks}>
+        {page && <Link href={page.path}>{page.label} <ArrowUpRight size={14} /></Link>}
+        <button type="button" onClick={onDesk}>Open desk <ArrowRight size={15} /></button>
+      </div>
+    </section>
+  );
+}
+
+export function OfficeMap({ floor, floorNumber, offices, selected, onSelectFloor, onSelect, onTalk, onWalkUp, snapshot, routes, onToggleRoutes, zoom, setZoom, markerId }: {
   floor: FloorId;
   floorNumber: string;
   offices: Office[];
   selected: Person;
-  onSelect: (id: OfficeId) => void;
+  onSelectFloor: (id: FloorId) => void;
+  onSelect: (id: PersonId) => void;
   onTalk: () => void;
+  onWalkUp: () => void;
+  snapshot: LiveBriefSnapshot | null;
   routes: boolean;
   onToggleRoutes: () => void;
   zoom: number;
@@ -337,11 +409,51 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onT
 }) {
   const plan = floorPlan(floor);
   const rooms = offices.map((office, index) => ({ office, bounds: plan.offices[index] }));
+  const activeOffice = offices.find(({ id }) => id === selected.officeId);
+  const fullscreen = useMapFullscreen();
+  const [visit, setVisit] = useState<{ id: PersonId; floor: FloorId } | null>(null);
+  const [arrivedAt, setArrivedAt] = useState<OfficeId | null>(null);
+  const visiting = visit?.id === selected.id && visit.floor === floor;
+  const showVisit = visiting && arrivedAt === selected.officeId && activeOffice;
+
+  function approach(id: PersonId) {
+    setVisit({ id, floor });
+    onSelect(id);
+    onWalkUp();
+  }
+
+  function tapCharacter(event: MouseEvent<HTMLButtonElement>, character: Person) {
+    // Keyboard and assistive-technology activation always visits the focused button.
+    // A click on a visible label also keeps the explicitly selected character.
+    if (!event.detail || (event.target instanceof Element && event.target.closest("[data-room-label]"))) {
+      approach(character.id);
+      return;
+    }
+    const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[data-room]");
+    const targets = Array.from(buttons ?? [], (button) => {
+      const { left, top, right, bottom } = button.getBoundingClientRect();
+      return { id: button.dataset.room as OfficeId, left, top, right, bottom };
+    });
+    const office = nearestAvatarHit(targets, [event.clientX, event.clientY]);
+    approach(!office ? character.id : office === selected.officeId ? selected.id : office);
+  }
+
+  function closeVisit() {
+    setVisit(null);
+    fullscreen.stage.current?.querySelector<HTMLButtonElement>(`[data-room="${selected.officeId}"]`)?.focus({ preventScroll: true });
+  }
+
+  async function openDesk() {
+    setVisit(null);
+    if (fullscreen.immersive) await fullscreen.close();
+    onTalk();
+  }
+
   function walk(event: KeyboardEvent<HTMLDivElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "Enter" && event.target === event.currentTarget) {
       event.preventDefault();
-      onTalk();
+      approach(selected.id);
       return;
     }
     const direction = DIRECTIONS[event.key];
@@ -349,22 +461,49 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onT
     event.preventDefault();
     const next = directionalNeighbor(rooms.map(({ office, bounds }) => ({ id: office.id, at: project(...roomPosition(bounds)) })), selected.officeId, direction);
     if (next) {
-      onSelect(next);
+      approach(next);
       event.currentTarget.querySelector<HTMLButtonElement>(`[data-room="${next}"]`)?.focus({ preventScroll: zoom === 1 });
     }
   }
   return (
-    <div className={styles.stage} data-floor={floor}>
+    <div
+      ref={fullscreen.stage}
+      className={`${styles.stage} ${fullscreen.immersive ? styles.immersiveStage : ""}`}
+      data-floor={floor}
+      role={fullscreen.immersive ? "dialog" : undefined}
+      aria-modal={fullscreen.immersive ? true : undefined}
+      aria-label={fullscreen.immersive ? "Full-screen Company HQ" : undefined}
+      onKeyDown={fullscreen.onKeyDown}
+    >
       <div className={styles.stageTop}>
-        <div className={styles.floorTag}><span /> Floor {Number(floorNumber)}</div>
-        <button type="button" className={styles.stageControl} aria-pressed={routes} onClick={onToggleRoutes}><Route size={15} /> <span>Reporting lines</span></button>
+        {fullscreen.immersive
+          ? <div className={styles.gameBrand}><Image src="/images/brand/claimsaver-plus-mark.png" width={32} height={31} alt="" /><span>Company HQ</span></div>
+          : <div className={styles.floorTag}><span /> Floor {Number(floorNumber)}</div>}
+        {fullscreen.immersive && <div className={styles.gameElevator} role="group" aria-label="Elevator">
+          <Layers3 size={16} aria-hidden="true" />
+          {FLOORS.map((item) => (
+            <button type="button" key={item.id} aria-label={`Floor ${item.number}: ${item.label}`} aria-pressed={floor === item.id} onClick={() => {
+              if (floor === item.id) return;
+              setVisit(null);
+              onSelectFloor(item.id);
+            }}>{item.number}</button>
+          ))}
+        </div>}
+        <div className={styles.stageControls}>
+          <button type="button" className={styles.stageControl} aria-label="Reporting lines" aria-pressed={routes} onClick={onToggleRoutes}><Route size={15} /> <span>Reporting lines</span></button>
+          <button type="button" ref={fullscreen.toggleButton} className={styles.stageControl} aria-pressed={fullscreen.immersive} onClick={fullscreen.toggle}>
+            {fullscreen.immersive ? <Minimize size={16} aria-hidden="true" /> : <Maximize size={16} aria-hidden="true" />}
+            {fullscreen.immersive ? "Exit full screen" : "Full screen"}
+          </button>
+        </div>
       </div>
       <div className={styles.mapScroll} tabIndex={0} role="group" aria-label="Explore the floor with the arrow keys" onKeyDown={walk}>
-        <div className={styles.mapDrawing} style={{ width: `${zoom * 100}%` }}>
-          <FloorArt rooms={rooms} slots={plan.slots} selected={selected} routes={routes} markerId={markerId} floor={floor} />
+        <div className={styles.mapDrawing} style={{ "--zoom": zoom } as CSSProperties}>
+          <FloorArt rooms={rooms} slots={plan.slots} selected={selected} routes={routes} markerId={markerId} floor={floor} onArrival={setArrivedAt} />
           {rooms.map(({ office, bounds }) => {
             const [px, py] = project(...roomPosition(bounds));
             const props = { "--room": office.color, left: `${px / WIDTH * 100}%`, top: `${py / HEIGHT * 100}%` } as CSSProperties;
+            const character = selected.officeId === office.id ? selected : PERSON_BY_ID[office.id];
             return (
               <button
                 key={office.id}
@@ -373,22 +512,25 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelect, onT
                 style={props}
                 className={styles.mapRoom}
                 aria-pressed={office.id === selected.officeId}
-                aria-label={`Visit ${office.room}`}
-                onClick={() => office.id === selected.officeId ? onTalk() : onSelect(office.id)}
+                aria-label={office.id === "chair" ? `Visit ${office.room}` : `Visit ${character.name}, ${character.title}`}
+                onClick={(event) => tapCharacter(event, character)}
               >
-                <span>{office.mapLabel}</span>
+                <span data-room-label>{office.mapLabel}</span>
               </button>
             );
           })}
         </div>
       </div>
       <div className={styles.stageBottom}>
+        {fullscreen.immersive && <p className={styles.gameHint}>{visiting && !showVisit ? "Walking…" : `${FLOORS.find(({ id }) => id === floor)?.label} · Tap a character to visit`}</p>}
         <div className={styles.zoomGroup}>
           <button type="button" onClick={() => setZoom(Math.max(1, zoom - 0.25))} disabled={zoom === 1} aria-label="Zoom out"><Minus size={16} /></button>
           <button type="button" onClick={() => setZoom(Math.min(1.75, zoom + 0.25))} disabled={zoom === 1.75} aria-label="Zoom in"><Plus size={16} /></button>
-          <button type="button" onClick={() => setZoom(1)} aria-label="Reset map zoom"><Maximize size={14} /></button>
+          <button type="button" onClick={() => setZoom(1)} aria-label="Reset map zoom"><RotateCcw size={14} /></button>
         </div>
       </div>
+      <span className={styles.srOnly} role="status">{showVisit ? `Arrived at ${selected.name}’s desk.` : visiting ? `Walking to ${selected.name}.` : ""}</span>
+      {showVisit && <QuickVisit person={selected} office={activeOffice} snapshot={snapshot} immersive={fullscreen.immersive} onClose={closeVisit} onDesk={() => { void openDesk(); }} />}
     </div>
   );
 }

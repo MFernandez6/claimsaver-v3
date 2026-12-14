@@ -16,9 +16,15 @@
 .hq :where(button, a, input, textarea, [tabindex="0"]):focus-visible { outline: 2px solid #0d9488; outline-offset: 3px; }
 .hq button { cursor: pointer; }
 .hq button:disabled { cursor: default; }
-.header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); }
+.header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); container: hq-header / inline-size; }
 .hq :is(h1, h2)[tabindex="-1"] { scroll-margin-block-start: 86px; }
-.headerInner, .body { width: min(100%, 1530px); margin-inline: auto; padding-inline: clamp(18px, 3.2vw, 52px); }
+.headerInner, .body {
+  --page-gutter: clamp(18px, 3.2vw, 52px);
+  width: min(100%, 1530px);
+  margin-inline: auto;
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+}
 .headerInner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; min-height: 68px; }
 .brand, .headerRight, .nav, .nav button, .adminLink, .demoBadge { display: inline-flex; align-items: center; }
 .brand { gap: 11px; }
@@ -33,7 +39,7 @@
 .nav .liveNav { color: var(--accent); background: #e0f7f2; }
 .nav button[aria-pressed="true"] { color: var(--accent); background: #fff; box-shadow: 0 1px 4px #0f172a1a; }
 .nav button span { min-width: 18px; padding: 1px 4px; text-align: center; border-radius: 5px; background: #ccfbf1; color: var(--accent); font-size: 12px; }
-.headerRight { gap: 12px; justify-self: end; }
+.headerRight { gap: 12px; justify-self: end; justify-content: flex-end; flex-wrap: wrap; }
 .adminLink { gap: 5px; color: var(--muted); font-size: 14px; font-weight: 650; }
 .adminLink:hover { color: var(--accent); }
 .demoBadge { gap: 7px; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; padding: 5px 9px; border-radius: 99px; font-size: 12px; font-weight: 650; white-space: nowrap; }
@@ -52,8 +58,10 @@
 .heroStats strong { display: block; font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .heroStats span { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
 
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(325px, 390px); align-items: start; gap: 16px; }
+.layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
 .mapCard, .inspector, .activityBoard { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 10px 24px #0f172a09; }
+.mapCard { flex: 1000 1 540px; }
+.inspector { flex: 1 1 clamp(325px, 26vw, 390px); }
 .mapHeader { display: flex; flex-wrap: wrap; gap: 11px; align-items: center; padding: 15px; }
 .mapHeaderIcon { width: 41px; height: 41px; background: #f0fdfa; color: var(--accent); border-radius: 11px; }
 .mapHeader h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
@@ -72,28 +80,29 @@
   overflow: hidden;
 }
 .stage::before { content: ""; pointer-events: none; position: absolute; inset: 0; background-image: radial-gradient(circle, #ff4d8d44 0.7px, transparent 0.85px), radial-gradient(circle, #22d3ee33 0.6px, transparent 0.8px); background-size: 26px 22px, 34px 28px; background-position: 0 0, 12px 10px; opacity: .7; }
-.stageTop, .stageBottom { position: absolute; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; z-index: 2; pointer-events: none; }
-.stageTop { top: 10px; }
-.stageBottom { bottom: 10px; justify-content: flex-end; }
+.stageTop, .stageBottom { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; z-index: 2; }
+.stageBottom { justify-content: flex-end; }
+.stageControls { display: flex; align-items: center; gap: 5px; }
 .floorTag, .stageControl, .zoomGroup { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #22d3ee66; background: #0c0a10cc; border-radius: 8px; }
 .floorTag { padding: 7px 9px; color: #e2e8f0; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .floorTag span { background: #8ecca9; box-shadow: 0 0 9px #8ecca97f; }
-.stageControl { pointer-events: auto; padding: 7px 8px; font-size: 13px; font-weight: 650; }
+.stageControl { padding: 7px 9px; min-height: 40px; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .stageControl[aria-pressed="true"], .stageControl:hover { border-color: #ff4d8d; background: #2a1020; }
-.zoomGroup { pointer-events: auto; gap: 0; }
+.zoomGroup { gap: 0; flex: none; }
 .zoomGroup button { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 6px; }
 .zoomGroup button + button { border-left: 1px solid #22d3ee44; }
 .zoomGroup button:hover:not(:disabled) { background: #2a1020; }
 .zoomGroup button:disabled { color: #94a3b8; }
-.mapScroll { overflow: auto; position: relative; aspect-ratio: 1.78; padding-top: 1.6%; scrollbar-color: #5f7d86 #102028; }
-.mapDrawing { position: relative; aspect-ratio: 1000 / 542; }
+.mapScroll { overflow: auto; position: relative; aspect-ratio: 1000 / 542; scrollbar-color: #5f7d86 #102028; }
+.mapDrawing { position: relative; width: calc(100% * var(--zoom, 1)); aspect-ratio: 1000 / 542; }
 .floorArt { display: block; width: 100%; height: auto; overflow: visible; }
 .mapRoom {
   position: absolute;
-  transform: translate(-50%, -68%);
-  min-height: 45px;
-  min-width: 46px;
+  transform: translate(-50%, calc(-100% + 8px));
+  height: max(44px, 9.5%);
+  width: max(44px, 4.8%);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   justify-items: center;
   color: #fff;
@@ -107,6 +116,95 @@
 .mapRoom > span { display: inline-block; padding: 4px 6px; background: #152830; border: 1px solid color-mix(in srgb, var(--room) 46%, #3d5c66); border-radius: 5px; box-shadow: 0 3px 6px #0c1c245c; }
 .mapRoom:hover > span, .mapRoom[aria-pressed="true"] > span { background: #ecfdf5; border-color: #99f6e4; color: #134e4a; }
 .mapRoom:focus-visible { z-index: 2; }
+.mapRoom:hover { background: #2dd4bf28; box-shadow: 0 0 0 1px #99f6e466; }
+
+:global(html):has(.immersiveStage), :global(body):has(.immersiveStage) { overflow: hidden; overscroll-behavior: none; }
+:global(body):has(.immersiveStage) :global(nextjs-portal) { display: none; }
+.stage.immersiveStage {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overscroll-behavior: contain;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:
+    radial-gradient(ellipse at 63% 14%, #134e4a66, transparent 56%),
+    radial-gradient(ellipse at 78% 104%, #5b213d99, transparent 56%),
+    #080f18;
+}
+.immersiveStage::backdrop { background: #080f18; }
+.immersiveStage .stageTop, .immersiveStage .stageBottom { padding-inline: clamp(8px, 1.6vw, 36px); }
+.immersiveStage .stageTop { grid-area: 1 / 1 / 2 / -1; flex-wrap: wrap; }
+.immersiveStage .stageBottom { grid-area: 3 / 1 / 4 / -1; justify-content: space-between; }
+.immersiveStage .mapScroll {
+  grid-area: 2 / 1 / 3 / 2;
+  display: grid;
+  justify-items: safe center;
+  align-items: safe center;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: auto;
+  padding: 0;
+  container-type: size;
+  overscroll-behavior: contain;
+}
+.immersiveStage .mapDrawing { width: calc(min(100cqw, 100cqh * 1000 / 542) * var(--zoom, 1)); }
+.immersiveStage .mapRoom { font-size: clamp(10px, 1vw, 25px); }
+.immersiveStage .stageControl, .immersiveStage .zoomGroup button { min-height: 44px; }
+.gameBrand { display: flex; flex: none; align-items: center; gap: 8px; color: #ccfbf1; font-weight: 700; }
+.gameBrand img { width: 32px; height: auto; }
+.gameElevator { display: flex; align-items: center; gap: 4px; padding-inline: 5px; border: 1px solid #22d3ee66; border-radius: 9px; background: #071920d9; }
+.gameElevator > svg { margin-inline: 4px; color: #99f6e4; }
+.gameElevator button { display: grid; min-width: 44px; min-height: 44px; place-items: center; font-size: 14px; font-weight: 700; border-radius: 6px; }
+.gameElevator button:hover, .gameElevator button[aria-pressed="true"] { color: #ccfbf1; background: #134e4a; }
+.gameHint { color: #c3d6e2; font-size: 13px; }
+
+.quickVisit {
+  position: relative;
+  z-index: 3;
+  width: min(calc(100% - 20px), 440px);
+  margin: 0 auto 10px;
+  padding: 10px 12px;
+  color: #f0fdfa;
+  background: #091b25f7;
+  border: 1px solid #4d8e91;
+  border-top: 3px solid var(--room);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #0008;
+}
+.immersiveStage .quickVisit {
+  position: absolute;
+  inset-block-end: max(62px, calc(env(safe-area-inset-bottom) + 56px));
+  inset-inline: 0;
+  margin-block-end: 0;
+  max-height: 50dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.quickVisitTop { display: flex; align-items: center; gap: 9px; }
+.quickVisitTop > div { flex: 1; min-width: 0; }
+.quickVisit h3 { font-size: 17px; font-weight: 700; line-height: 1.15; }
+.quickVisit p { color: #bed6dc; font-size: 12px; line-height: 1.35; }
+.quickVisit h3 + p { margin-top: 4px; }
+.quickPortrait { flex: none; width: 36px; height: 39px; background: color-mix(in srgb, var(--room) 25%, #f8fafc); border-radius: 6px; }
+.quickClose { display: grid; place-items: center; width: 38px; min-height: 40px; border-radius: 6px; }
+.quickClose:hover { background: #173c46; }
+.quickLive { margin-top: 7px; padding-top: 6px; border-top: 1px solid #31515b; }
+.quickLive a { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 13px; line-height: 1.3; }
+.quickLive a:hover { text-decoration: underline; }
+.quickLive a strong { flex: none; color: #99f6e4; }
+.quickLinks { display: flex; justify-content: flex-end; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 3px; }
+.quickLinks :is(button, a) { display: inline-flex; align-items: center; gap: 5px; color: #99f6e4; min-height: 36px; font-size: 13px; font-weight: 650; }
+.quickLinks :is(button, a):hover { text-decoration: underline; }
+.stage :is(button, a, [tabindex="0"]):focus-visible { outline-color: #5eead4; }
 .selectedAvatar { animation: hoverLead 2.8s ease-in-out infinite; }
 @keyframes hoverLead { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .selectedAvatar { animation: none; } }
@@ -314,16 +412,14 @@ a.siteRoute:hover { background: #ccfbf1; }
 .dismiss { display: grid; place-items: center; margin-left: auto; min-width: 31px; min-height: 31px; border-radius: 6px; }
 .dismiss:hover { background: #e1eee5; }
 
-@media (max-width: 1050px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .inspector { padding: 16px; }
+@container hq-header (max-width: 1000px) {
+  .headerInner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-height: 0; padding-block: max(10px, env(safe-area-inset-top)) 9px; }
+  .nav { display: grid; grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; min-width: 0; }
+  .nav button { justify-content: center; min-width: 0; white-space: normal; }
 }
 
-@media (max-width: 900px) {
-  .hq :is(h1, h2)[tabindex="-1"] { scroll-margin-block-start: 128px; }
-  .headerInner { grid-template-columns: 1fr auto; gap: 8px; min-height: 0; padding-block: max(10px, env(safe-area-inset-top)) 9px; }
-  .nav { display: grid; grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
-  .nav button { justify-content: center; white-space: normal; }
+@media (max-width: 1256px) {
+  .hq :is(h1, h2)[tabindex="-1"] { scroll-margin-block-start: 132px; }
 }
 
 @media (max-width: 600px) {
@@ -341,11 +437,10 @@ a.siteRoute:hover { background: #ccfbf1; }
   .findInput input { font-size: 16px; }
   .findResults { left: 0; right: auto; width: 100%; }
   .stage { margin-inline: 5px; }
-  .stageTop, .stageBottom { left: 6px; right: 6px; }
-  .stageTop { top: 6px; }
-  .stageBottom { bottom: 6px; }
-  .mapScroll { aspect-ratio: 1.44; padding-top: 22px; }
-  .mapRoom { transform: translate(-50%, -74%); font-size: 10px; min-width: 35px; }
+  .stageTop, .stageBottom { padding: 6px; }
+  .stageControl { min-height: 44px; }
+  .stageControl > span { display: none; }
+  .mapRoom { font-size: 10px; }
   .mapRoom > span { padding: 2px 3px; }
   .directory { gap: 4px; padding: 8px 5px; }
   .directory button, .prompts button { min-height: 34px; }
@@ -353,6 +448,52 @@ a.siteRoute:hover { background: #ccfbf1; }
   .activityHeader { align-items: flex-start; flex-direction: column; }
   .orgTop .personButton { flex-basis: 100%; }
   .taskColumns { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Dock the card outside the playable canvas on smaller or touch displays. */
+@media (max-width: 1024px), (pointer: coarse) {
+  .immersiveStage:has(.quickVisit) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .immersiveStage:has(.quickVisit) .stageBottom { grid-row: 4; }
+  .immersiveStage .quickVisit {
+    position: static;
+    grid-area: 3 / 1 / 4 / 2;
+    max-height: min(40dvh, 216px);
+  }
+  .stage .zoomGroup button, .stageControl, .quickClose { min-width: 44px; min-height: 44px; }
+  .quickLinks :is(button, a) { min-height: 44px; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
+  .body { padding-top: 10px; }
+  .hero { display: block; margin-bottom: 8px; }
+  .hero h1 { margin: 0; font-size: 30px; }
+  .heroEyebrow, .hero p, .heroStats, .mapHeader p { display: none; }
+  .mapHeader { padding-block: 8px; }
+  .immersiveStage:has(.quickVisit) {
+    grid-template-columns: minmax(0, 1fr) clamp(210px, 33vw, 320px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .immersiveStage:has(.quickVisit) .stageBottom { grid-row: 3; }
+  .immersiveStage .quickVisit {
+    position: static;
+    grid-area: 2 / 2 / 3 / 3;
+    align-self: center;
+    max-height: calc(100% - 8px);
+    margin-block: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .gameBrand span, .gameElevator > svg { display: none; }
+}
+
+@media (max-width: 400px) {
+  .gameBrand { display: none; }
+}
+
+@media (max-width: 360px) {
+  .gameElevator { gap: 2px; padding-inline: 3px; }
+  .immersiveStage .stageControls { margin-left: auto; }
 }
 
 @media (max-width: 420px) {
