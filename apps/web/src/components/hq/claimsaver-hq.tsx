@@ -384,7 +384,7 @@ export function ClaimSaverHQ({ preview = false }: { preview?: boolean }) {
                 onSelect={(id) => visit(id, "map")}
                 onTalk={focusDesk}
                 onWalkUp={() => { if (!preview) void liveSession.refresh("if-idle"); }}
-                snapshot={live?.snapshot ?? null}
+                live={live}
                 routes={routes}
                 onToggleRoutes={() => setRoutes((current) => !current)}
                 zoom={zoom}

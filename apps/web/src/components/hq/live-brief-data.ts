@@ -30,6 +30,10 @@ const DESK_SOURCES: Partial<Record<OfficeId, readonly MetricId[]>> = {
   "ad-campaign": ["leads"],
 };
 
+export function hasDeskMetrics(office: OfficeId): boolean {
+  return office === "admin-console" || Boolean(DESK_SOURCES[office]?.length);
+}
+
 /** Desks display only fields already returned for this staff member. */
 export function metricsForDesk(office: OfficeId, metrics: readonly BriefMetric[]): readonly BriefMetric[] {
   if (office === "admin-console") return metrics;

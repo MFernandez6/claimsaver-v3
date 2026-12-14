@@ -1,13 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Layers3, Maximize, Minimize, Minus, Plus, RotateCcw, Route, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { Layers3, Maximize, Minimize, Minus, Plus, RotateCcw, Route } from "lucide-react";
 import { FLOORS, PERSON_BY_ID, type FloorId, type Furniture, type Office, type OfficeId, type Person, type PersonId } from "./offices";
 import { directionalNeighbor, ELEVATOR, floorPlan, hallwayPath, nearestAvatarHit, pointAlongRoute, roomPosition, roomX, visitPosition, type Direction, type MapPoint, type RoomBounds as Bounds } from "./map-navigation";
-import { metricsForDesk } from "./live-brief-data";
-import type { LiveBriefSnapshot } from "./live-brief-session";
+import type { LiveBriefProps } from "./live-brief";
+import { QuickVisit } from "./quick-visit";
 import { useMapFullscreen } from "./use-map-fullscreen";
 import styles from "./hq.module.css";
 
@@ -347,51 +346,7 @@ function FloorArt({ rooms, slots, selected, routes, markerId, floor, onArrival }
 
 const DIRECTIONS: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
-function QuickVisit({ person, office, snapshot, immersive, onClose, onDesk }: {
-  person: Person;
-  office: Office;
-  snapshot: LiveBriefSnapshot | null;
-  immersive: boolean;
-  onClose: () => void;
-  onDesk: () => void;
-}) {
-  const heading = useId();
-  const card = useRef<HTMLElement>(null);
-  const metrics = snapshot?.status === "ready" ? metricsForDesk(office.id, snapshot.metrics).slice(0, 2) : [];
-  const manager = person.reportsTo ? PERSON_BY_ID[person.reportsTo].name : null;
-  const page = office.pages?.[0];
-  useLayoutEffect(() => {
-    if (!immersive && window.matchMedia("(max-width: 700px), (pointer: coarse)").matches) {
-      card.current?.scrollIntoView({ block: "nearest" });
-    }
-  }, [immersive, person.id]);
-  return (
-    <section ref={card} className={styles.quickVisit} aria-labelledby={heading} style={{ "--room": office.color } as CSSProperties}>
-      <div className={styles.quickVisitTop}>
-        <svg viewBox="0 0 32 34" className={styles.quickPortrait} aria-hidden="true">
-          <AvatarArt skin={person.skin} hair={person.hair} color={office.color} variant={person.variant} portrait />
-        </svg>
-        <div>
-          <h3 id={heading}>{person.name}</h3>
-          <p>{person.title}{manager ? ` · Reports to ${manager}` : ""}</p>
-        </div>
-        <button type="button" className={styles.quickClose} onClick={onClose} aria-label="Close quick visit"><X size={18} /></button>
-      </div>
-      {snapshot?.status === "ready" && metrics.length > 0 && (
-        <div className={styles.quickLive}>
-          <p>Dashboard counts · <time dateTime={snapshot.checkedAt.toISOString()}>{snapshot.checkedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></p>
-          <ul>{metrics.map(({ id, label, count, href }) => <li key={id}><Link href={href}><span>{label}</span><strong>{count === null ? "Unavailable" : count.toLocaleString()}</strong></Link></li>)}</ul>
-        </div>
-      )}
-      <div className={styles.quickLinks}>
-        {page && <Link href={page.path}>{page.label} <ArrowUpRight size={14} /></Link>}
-        <button type="button" onClick={onDesk}>Open desk <ArrowRight size={15} /></button>
-      </div>
-    </section>
-  );
-}
-
-export function OfficeMap({ floor, floorNumber, offices, selected, onSelectFloor, onSelect, onTalk, onWalkUp, snapshot, routes, onToggleRoutes, zoom, setZoom, markerId }: {
+export function OfficeMap({ floor, floorNumber, offices, selected, onSelectFloor, onSelect, onTalk, onWalkUp, live, routes, onToggleRoutes, zoom, setZoom, markerId }: {
   floor: FloorId;
   floorNumber: string;
   offices: Office[];
@@ -400,7 +355,7 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelectFloor
   onSelect: (id: PersonId) => void;
   onTalk: () => void;
   onWalkUp: () => void;
-  snapshot: LiveBriefSnapshot | null;
+  live: LiveBriefProps | null;
   routes: boolean;
   onToggleRoutes: () => void;
   zoom: number;
@@ -443,9 +398,8 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelectFloor
     fullscreen.stage.current?.querySelector<HTMLButtonElement>(`[data-room="${selected.officeId}"]`)?.focus({ preventScroll: true });
   }
 
-  async function openDesk() {
+  function openDesk() {
     setVisit(null);
-    if (fullscreen.immersive) await fullscreen.close();
     onTalk();
   }
 
@@ -530,7 +484,18 @@ export function OfficeMap({ floor, floorNumber, offices, selected, onSelectFloor
         </div>
       </div>
       <span className={styles.srOnly} role="status">{showVisit ? `Arrived at ${selected.name}’s desk.` : visiting ? `Walking to ${selected.name}.` : ""}</span>
-      {showVisit && <QuickVisit person={selected} office={activeOffice} snapshot={snapshot} immersive={fullscreen.immersive} onClose={closeVisit} onDesk={() => { void openDesk(); }} />}
+      {showVisit && (
+        <QuickVisit
+          key={selected.id}
+          person={selected}
+          office={activeOffice}
+          live={live}
+          immersive={fullscreen.immersive}
+          portrait={<AvatarArt skin={selected.skin} hair={selected.hair} color={activeOffice.color} variant={selected.variant} portrait />}
+          onClose={closeVisit}
+          onDesk={openDesk}
+        />
+      )}
     </div>
   );
 }

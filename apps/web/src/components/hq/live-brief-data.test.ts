@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzeLiveBrief, loadLiveBrief, metricsForDesk } from "./live-brief-data";
+import { analyzeLiveBrief, hasDeskMetrics, loadLiveBrief, metricsForDesk } from "./live-brief-data";
 
 const overviewPath = "/api/v1/admin/overview";
 const pilotsPath = "/api/v1/admin/pilots";
@@ -43,6 +43,7 @@ test("owner brief shows dashboard counts and flags pilots using tracker status",
   assert.deepEqual(metricsForDesk("ops", metrics).map(({ id, count }) => [id, count]), [["pilot-agreements", 1], ["pilot-conversions", 2]]);
   assert.equal(metricsForDesk("admin-console", metrics), metrics);
   assert.deepEqual(metricsForDesk("engineering", metrics), []);
+  assert.deepEqual(analyzeLiveBrief(metricsForDesk("support", metrics)).followUps.map(({ id }) => id), ["tickets"]);
 });
 
 test("support briefing never requests or links to the owner-only pilot tracker", async () => {
@@ -55,6 +56,14 @@ test("support briefing never requests or links to the owner-only pilot tracker",
   assert.deepEqual(analyzeLiveBrief(metrics), { followUps: [], unavailable: [] });
   assert.deepEqual(metricsForDesk("ops", metrics), []);
   assert.deepEqual(metricsForDesk("support", metrics).map(({ count }) => count), [0]);
+});
+
+test("dashboard availability can be shown before loading counts without assuming access", () => {
+  assert.equal(hasDeskMetrics("admin-console"), true);
+  assert.equal(hasDeskMetrics("support"), true);
+  assert.equal(hasDeskMetrics("ops"), true);
+  assert.equal(hasDeskMetrics("engineering"), false);
+  assert.deepEqual(metricsForDesk("ops", []), []);
 });
 
 test("unavailable sources stay distinct from real zeros while successful metrics still appear", async () => {

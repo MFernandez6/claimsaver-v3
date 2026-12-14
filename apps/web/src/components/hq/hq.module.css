@@ -181,15 +181,19 @@
   box-shadow: 0 12px 32px #0008;
 }
 .immersiveStage .quickVisit {
+  display: flex;
+  flex-direction: column;
   position: absolute;
   inset-block-end: max(62px, calc(env(safe-area-inset-bottom) + 56px));
   inset-inline: 0;
   margin-block-end: 0;
   max-height: 50dvh;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
 }
 .quickVisitTop { display: flex; align-items: center; gap: 9px; }
+.immersiveStage .quickVisitTop, .immersiveStage .quickLinks { flex: none; }
+.immersiveStage .quickBody { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.immersiveStage .quickBody:focus-visible { outline-offset: -2px; }
 .quickVisitTop > div { flex: 1; min-width: 0; }
 .quickVisit h3 { font-size: 17px; font-weight: 700; line-height: 1.15; }
 .quickVisit p { color: #bed6dc; font-size: 12px; line-height: 1.35; }
@@ -198,12 +202,23 @@
 .quickClose { display: grid; place-items: center; width: 38px; min-height: 40px; border-radius: 6px; }
 .quickClose:hover { background: #173c46; }
 .quickLive { margin-top: 7px; padding-top: 6px; border-top: 1px solid #31515b; }
-.quickLive a { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 13px; line-height: 1.3; }
+.quickLive :is(li > a, li > div) { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 13px; line-height: 1.3; }
 .quickLive a:hover { text-decoration: underline; }
-.quickLive a strong { flex: none; color: #99f6e4; }
+.quickLive strong { flex: none; color: #99f6e4; }
+.quickLive small { display: block; color: #bed6dc; }
+.quickVisit .quickLocation, .quickVisit .quickPageSummary { margin-top: 6px; }
+.quickVisit code { overflow-wrap: anywhere; color: #99f6e4; }
 .quickLinks { display: flex; justify-content: flex-end; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 3px; }
 .quickLinks :is(button, a) { display: inline-flex; align-items: center; gap: 5px; color: #99f6e4; min-height: 36px; font-size: 13px; font-weight: 650; }
-.quickLinks :is(button, a):hover { text-decoration: underline; }
+.quickLinks :is(button:not(:disabled), a):hover { text-decoration: underline; }
+.quickLinks button:disabled { opacity: .65; }
+.quickLinks button[aria-expanded="true"] svg { rotate: 180deg; }
+.quickDetails { display: grid; gap: 10px; padding-top: 6px; }
+.quickDetails > section { min-width: 0; padding-top: 7px; border-top: 1px solid #31515b; }
+.quickDetails h4 { color: #99f6e4; font-size: 13px; font-weight: 700; }
+.quickDetails ul { display: grid; gap: 6px; margin-top: 5px; }
+.quickDetails li { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.quickDetails li + li { padding-top: 5px; border-top: 1px solid #223c46; }
 .stage :is(button, a, [tabindex="0"]):focus-visible { outline-color: #5eead4; }
 .selectedAvatar { animation: hoverLead 2.8s ease-in-out infinite; }
 @keyframes hoverLead { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
@@ -480,6 +495,16 @@ a.siteRoute:hover { background: #ccfbf1; }
     align-self: center;
     max-height: calc(100% - 8px);
     margin-block: 0;
+  }
+}
+
+@media (min-width: 1025px) and (pointer: fine) {
+  .immersiveStage:has(.quickVisit[data-expanded]) { grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 460px); }
+  .immersiveStage .quickVisit[data-expanded] {
+    position: static;
+    grid-area: 2 / 2 / 3 / 3;
+    align-self: center;
+    max-height: min(calc(100% - 8px), 70dvh);
   }
 }
 
