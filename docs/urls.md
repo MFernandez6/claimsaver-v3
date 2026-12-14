@@ -68,7 +68,7 @@ Printable copy: [ClaimSaver-Plus-url-endings.pdf](./ClaimSaver-Plus-url-endings.
 | --- | --- |
 | `/admin` | Overview |
 | [`/admin/hq`](https://www.claimsaverplus.com/admin/hq) | Company HQ: office simulation and live CEO brief |
-| `/admin/mfa` | Staff email/SMS code after password login |
+| `/admin/mfa` | Staff email/SMS code after sign-in |
 | `/admin/leads` | 14-day leads |
 | `/admin/users` | User search |
 | `/admin/users/[id]` | User detail |

@@ -40,9 +40,13 @@ A clinic cannot open enrollment until `baa_status = SIGNED` and `is_active`. Pat
 
 OWNER/SUPPORT request a session from a user page with a **ticket + reason**. The claimant approves on the dashboard. Session is 30 minutes and **read-only** (middleware blocks mutations). Snapshot APIs never return worksheet JSON.
 
-## Staff login (email code)
+## Staff login (email link and verification code)
 
-After password login, `/admin/mfa` emails a 6-digit code to the OWNER inbox and also tries a text to `ADMIN_MFA_PHONE` (default +1 786-417-3869). Codes expire in 10 minutes and are stored hashed. Use the newest email if more than one arrives.
+On `/login`, choose **Sign in with an email link**, enter your existing staff email, and open the link from your inbox. You can also sign in with a password.
+
+After either sign-in method, `/admin/mfa` emails a 6-digit verification code to the staff inbox and can also send it to the configured admin phone. Codes expire in 10 minutes and are stored hashed. Use the newest email if more than one arrives. After verification, open **Company HQ** from the admin console.
+
+An email sign-in link does not reset your password. Changing a password still requires any MFA already enrolled on the account.
 
 ## Privacy
 
